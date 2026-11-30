@@ -40,12 +40,27 @@ export function Navigation() {
   }
 
   const handleBackToLobby = () => {
+    // 0. Exit fullscreen if parent/browser triggered fullscreen
+    try {
+      if (document.fullscreenElement) {
+        document.exitFullscreen().catch(() => {})
+      }
+    } catch (e) {}
+
     // 1. PostMessage to parent window (if loaded in iframe on moneytimeja.com or similar)
+    // Moneytimeja specifically listens for `{ type: 'mt:closed' }` to call history.back()
     try {
       if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: 'mt:closed' }, '*')
         window.parent.postMessage({ type: 'BACK_TO_LOBBY', action: 'backToLobby' }, '*')
+        window.parent.postMessage({ action: 'backToLobby' }, '*')
+        window.parent.postMessage({ action: 'close' }, '*')
+        window.parent.postMessage({ action: 'exit' }, '*')
         window.parent.postMessage('backToLobby', '*')
         window.parent.postMessage('closeGame', '*')
+        window.parent.postMessage('close', '*')
+        window.parent.postMessage(JSON.stringify({ type: 'mt:closed' }), '*')
+        window.parent.postMessage(JSON.stringify({ type: 'BACK_TO_LOBBY', action: 'backToLobby' }), '*')
       }
     } catch (e) {}
 
@@ -80,9 +95,23 @@ export function Navigation() {
         window.top!.location.href = 'https://moneytimeja.com/'
         return
       } catch (e) {}
+
+      // Anchor click with target="_top" as browser-allowed breakout
+      try {
+        const a = document.createElement('a')
+        a.href = 'https://moneytimeja.com/'
+        a.target = '_top'
+        document.body.appendChild(a)
+        a.click()
+        document.body.removeChild(a)
+        return
+      } catch (e) {}
+
+      // When inside an iframe, NEVER navigate to raw JSON endpoint
+      return
     }
 
-    // 4. Default native app URL redirect (for Android / mobile WebViews that intercept back-to-lobby)
+    // 4. Standalone native app URL redirect (only when NOT in an iframe)
     const baseUrl = (import.meta.env.VITE_API_URL || 'https://ja.fortunescash.com').replace(/\/$/, '')
     window.location.href = `${baseUrl}/api/back-to-lobby`
   }
