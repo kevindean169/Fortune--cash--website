@@ -437,7 +437,7 @@ function SectionHeading({ icon, title, accent }: { icon: React.ReactNode; title:
         {icon}
       </div>
       <div className="flex-1 flex items-center gap-3.5 min-w-0">
-        <h2 className="text-xl sm:text-2xl font-black text-white uppercase tracking-wider whitespace-nowrap">{title}</h2>
+        <h2 className="text-2xl sm:text-3xl font-black text-white uppercase tracking-wider whitespace-nowrap">{title}</h2>
         <div className="flex-1 h-px min-w-0" style={{ background: `linear-gradient(to right, ${accent}60, transparent)` }} />
       </div>
     </div>
@@ -463,22 +463,22 @@ export function LotteryInfoPage() {
 
   const stats = [
     {
-      icon: <Hash className="size-4" style={{ color: info.accentColor }} />,
+      icon: <Hash className="size-4.5" style={{ color: info.accentColor }} />,
       label: 'Numbers per Bet',
       value: typeof info.howManyNumbers === 'string' ? info.howManyNumbers : (info.howManyNumbers === 1 ? '1' : String(info.howManyNumbers)),
     },
     {
-      icon: <Target className="size-4" style={{ color: info.accentColor }} />,
+      icon: <Target className="size-4.5" style={{ color: info.accentColor }} />,
       label: 'Number Range',
       value: info.numberRange.label,
     },
     {
-      icon: <Clock className="size-4" style={{ color: info.accentColor }} />,
+      icon: <Clock className="size-4.5" style={{ color: info.accentColor }} />,
       label: 'Draw Frequency',
       value: info.drawFrequency,
     },
     {
-      icon: <Trophy className="size-4" style={{ color: info.accentColor }} />,
+      icon: <Trophy className="size-4.5" style={{ color: info.accentColor }} />,
       label: 'Starting Bet',
       value: info.minBet,
     },
@@ -518,19 +518,19 @@ export function LotteryInfoPage() {
           {/* Back nav */}
           <button
             onClick={() => navigate('lotteries')}
-            className="inline-flex items-center gap-2 text-xs font-bold text-muted-foreground hover:text-primary transition-colors mb-8 group"
+            className="inline-flex items-center gap-2.5 text-sm font-bold text-muted-foreground hover:text-primary transition-colors mb-8 group"
           >
             <span
-              className="size-7 rounded-lg border border-border/60 flex items-center justify-center group-hover:border-primary/50 transition-colors"
+              className="size-8 rounded-lg border border-border/60 flex items-center justify-center group-hover:border-primary/50 transition-colors"
               style={{ background: 'rgba(255,255,255,0.04)' }}
             >
-              <ArrowLeft className="size-3.5" />
+              <ArrowLeft className="size-4" />
             </span>
             Back to Lotteries
           </button>
 
           {/* Hero content row */}
-          <div className="flex flex-col sm:flex-row items-center sm:items-end gap-4 sm:gap-10">
+          <div className="flex flex-col sm:flex-row items-center sm:items-end gap-5 sm:gap-10">
             {/* Logo with gradient ring */}
             <div
               className="relative shrink-0 p-[2px] rounded-2xl"
@@ -551,7 +551,7 @@ export function LotteryInfoPage() {
             {/* Title block */}
             <div className="text-center sm:text-left pb-1 flex-1">
               <span
-                className="inline-block px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest mb-3 border"
+                className="inline-block px-3.5 py-1 rounded-full text-xs font-black uppercase tracking-widest mb-3 border"
                 style={{ color: info.accentColor, borderColor: `${info.accentColor}50`, background: `${info.accentColor}12` }}
               >
                 {info.type}
@@ -559,14 +559,14 @@ export function LotteryInfoPage() {
               <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-white uppercase tracking-tight leading-none mb-3">
                 {info.name}
               </h1>
-              <p className="text-sm text-muted-foreground max-w-md leading-relaxed">{info.tagline}</p>
+              <p className="text-base sm:text-lg font-medium text-zinc-300 max-w-lg leading-relaxed">{info.tagline}</p>
             </div>
 
             {/* Play Now Button */}
-            <div className="shrink-0 mb-1 mt-1 sm:mt-0">
+            <div className="shrink-0 mb-1 mt-2 sm:mt-0">
               <button
                 onClick={handlePlayNow}
-                className="px-8 py-3.5 gold-gradient text-white font-extrabold rounded-xl hover:opacity-90 transition-all text-xs tracking-wider uppercase shadow-[0_0_15px_rgba(224,172,44,0.15)] hover:shadow-[0_0_25px_rgba(224,172,44,0.3)] border border-primary/20"
+                className="px-9 py-4 gold-gradient text-white font-black rounded-xl hover:opacity-90 transition-all text-sm tracking-wider uppercase shadow-[0_0_15px_rgba(224,172,44,0.15)] hover:shadow-[0_0_25px_rgba(224,172,44,0.3)] border border-primary/20"
               >
                 Play Now
               </button>
@@ -574,16 +574,16 @@ export function LotteryInfoPage() {
           </div>
 
           {/* Stat pills */}
-          <div className="flex flex-wrap gap-2 sm:gap-3 mt-4 sm:mt-8">
+          <div className="flex flex-wrap gap-2.5 sm:gap-3 mt-5 sm:mt-8">
             {stats.map((s, i) => (
               <div
                 key={i}
-                className="flex items-center gap-2 px-3 py-2 rounded-xl border backdrop-blur-sm"
-                style={{ background: `${info.accentColor}08`, borderColor: `${info.accentColor}28` }}
+                className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl border backdrop-blur-sm"
+                style={{ background: `${info.accentColor}10`, borderColor: `${info.accentColor}30` }}
               >
                 {s.icon}
-                <span className="text-[10px] text-muted-foreground font-semibold uppercase tracking-wide">{s.label}:</span>
-                <span className="text-xs font-black text-foreground">{s.value}</span>
+                <span className="text-xs text-muted-foreground font-bold uppercase tracking-wide">{s.label}:</span>
+                <span className="text-sm font-black text-foreground">{s.value}</span>
               </div>
             ))}
           </div>
@@ -626,16 +626,16 @@ export function LotteryInfoPage() {
                   <div className="flex flex-wrap items-center justify-between gap-y-2 gap-x-2 mb-3.5">
                     <div className="flex items-center gap-2.5 min-w-0">
                       <div
-                        className="size-8 rounded-lg flex items-center justify-center font-black text-xs shrink-0"
+                        className="size-9 rounded-lg flex items-center justify-center font-black text-sm shrink-0"
                         style={{ background: `${opt.color}20`, color: opt.color, border: `1px solid ${opt.color}45` }}
                       >
                         {String(idx + 1).padStart(2, '0')}
                       </div>
-                      <span className="font-extrabold text-base text-white uppercase tracking-wide truncate">{opt.name}</span>
+                      <span className="font-extrabold text-lg text-white uppercase tracking-wide truncate">{opt.name}</span>
                     </div>
                     {opt.payout && (
                       <span
-                        className="text-xs font-black px-2.5 py-1 rounded-full border whitespace-nowrap shrink-0"
+                        className="text-xs sm:text-sm font-black px-3 py-1 rounded-full border whitespace-nowrap shrink-0"
                         style={{ background: `${opt.color}15`, color: opt.color, borderColor: `${opt.color}40` }}
                       >
                         {opt.payout}
@@ -646,7 +646,7 @@ export function LotteryInfoPage() {
                     className="w-10 h-0.5 rounded-full mb-3"
                     style={{ background: `linear-gradient(to right, ${opt.color}, transparent)` }}
                   />
-                  <p className="text-sm text-gray-400 leading-relaxed font-normal">{opt.description}</p>
+                  <p className="text-[15px] sm:text-base text-zinc-300 leading-relaxed font-medium">{opt.description}</p>
                 </div>
               </div>
             ))}
@@ -663,7 +663,7 @@ export function LotteryInfoPage() {
           <div className="relative pl-2">
             {/* Connector line */}
             <div
-              className="absolute left-[20px] top-10 w-px pointer-events-none"
+              className="absolute left-[22px] top-10 w-px pointer-events-none"
               style={{
                 height: `calc(100% - 76px)`,
                 background: `linear-gradient(to bottom, ${info.accentColor}70, transparent)`,
@@ -674,7 +674,7 @@ export function LotteryInfoPage() {
                 <div key={step.step} className="flex items-start gap-4">
                   {/* Step bubble */}
                   <div
-                    className="relative size-10 sm:size-11 rounded-full flex items-center justify-center font-black text-sm shrink-0 z-10 ring-4 ring-[#0e0e0e]"
+                    className="relative size-11 sm:size-12 rounded-full flex items-center justify-center font-black text-base shrink-0 z-10 ring-4 ring-[#0e0e0e]"
                     style={{
                       background: `linear-gradient(135deg, ${info.accentColor}, ${info.accentColor}90)`,
                       color: '#000',
@@ -684,14 +684,14 @@ export function LotteryInfoPage() {
                   </div>
                   {/* Card */}
                   <div
-                    className="flex-1 rounded-2xl p-5 border"
+                    className="flex-1 rounded-2xl p-5 sm:p-6 border"
                     style={{
                       background: '#0c0c0c',
                       borderColor: i === 0 ? `${info.accentColor}35` : 'rgba(255,255,255,0.06)',
                     }}
                   >
-                    <h3 className="font-bold text-base sm:text-lg text-white mb-1">{step.title}</h3>
-                    <p className="text-sm text-gray-400 leading-relaxed font-normal">{step.desc}</p>
+                    <h3 className="font-extrabold text-lg sm:text-xl text-white mb-1.5">{step.title}</h3>
+                    <p className="text-[15px] sm:text-base text-zinc-300 leading-relaxed font-medium">{step.desc}</p>
                   </div>
                 </div>
               ))}
@@ -713,18 +713,18 @@ export function LotteryInfoPage() {
               {info.winningRules.map((rule) => (
                 <div
                   key={rule.rule}
-                  className="flex items-start gap-4 p-5 rounded-2xl border"
+                  className="flex items-start gap-4 p-5 sm:p-6 rounded-2xl border"
                   style={{ background: '#0c0c0c', borderColor: 'rgba(255,255,255,0.07)' }}
                 >
                   <div
-                    className="size-10 rounded-xl flex items-center justify-center shrink-0"
+                    className="size-11 rounded-xl flex items-center justify-center shrink-0"
                     style={{ background: `${info.accentColor}12`, border: `1px solid ${info.accentColor}30` }}
                   >
                     {rule.icon}
                   </div>
                   <div>
-                    <h3 className="font-bold text-base text-white mb-1">{rule.rule}</h3>
-                    <p className="text-sm text-gray-400 leading-relaxed font-normal">{rule.desc}</p>
+                    <h3 className="font-extrabold text-lg sm:text-xl text-white mb-1.5">{rule.rule}</h3>
+                    <p className="text-[15px] sm:text-base text-zinc-300 leading-relaxed font-medium">{rule.desc}</p>
                   </div>
                 </div>
               ))}
@@ -745,12 +745,12 @@ export function LotteryInfoPage() {
               >
                 {[
                   {
-                    icon: <TrendingUp className="size-4" style={{ color: info.accentColor }} />,
+                    icon: <TrendingUp className="size-4.5" style={{ color: info.accentColor }} />,
                     title: 'Dynamic Maximum',
                     desc: 'Each draw has a total bet limit per number. Live remaining limits are shown on the game page.',
                   },
                   {
-                    icon: <Clock className="size-4" style={{ color: info.accentColor }} />,
+                    icon: <Clock className="size-4.5" style={{ color: info.accentColor }} />,
                     title: 'Limits Reset Per Draw',
                     desc: 'A limit reached for one draw slot does not affect another draw slot for the same number.',
                   },
@@ -760,14 +760,14 @@ export function LotteryInfoPage() {
                     className="flex items-start gap-3.5 p-4 sm:p-5"
                   >
                     <div
-                      className="size-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5"
+                      className="size-9 rounded-lg flex items-center justify-center shrink-0 mt-0.5"
                       style={{ background: `${info.accentColor}15`, border: `1px solid ${info.accentColor}30` }}
                     >
                       {item.icon}
                     </div>
                     <div>
-                      <p className="text-sm sm:text-base font-bold text-white mb-1">{item.title}</p>
-                      <p className="text-xs sm:text-sm text-gray-400 leading-relaxed font-normal">{item.desc}</p>
+                      <p className="text-base sm:text-lg font-extrabold text-white mb-1">{item.title}</p>
+                      <p className="text-[14px] sm:text-base text-zinc-300 leading-relaxed font-medium">{item.desc}</p>
                     </div>
                   </div>
                 ))}
@@ -781,20 +781,20 @@ export function LotteryInfoPage() {
                 title="Pro Tips"
                 accent={info.accentColor}
               />
-              <div className="space-y-2.5 flex-1">
+              <div className="space-y-3 flex-1">
                 {info.tips.map((tip, i) => (
                   <div
                     key={i}
-                    className="flex items-start gap-3.5 px-4 py-3 rounded-2xl border"
+                    className="flex items-start gap-3.5 px-4.5 py-3.5 rounded-2xl border"
                     style={{ background: '#0c0c0c', borderColor: 'rgba(255,255,255,0.07)' }}
                   >
                     <span
-                      className="size-6 rounded-full flex items-center justify-center text-[11px] font-black shrink-0 mt-0.5"
+                      className="size-7 rounded-full flex items-center justify-center text-xs font-black shrink-0 mt-0.5"
                       style={{ background: `${info.accentColor}20`, color: info.accentColor }}
                     >
                       {i + 1}
                     </span>
-                    <p className="text-xs sm:text-sm text-gray-400 leading-relaxed font-normal">{tip}</p>
+                    <p className="text-[14px] sm:text-base text-zinc-300 leading-relaxed font-medium">{tip}</p>
                   </div>
                 ))}
               </div>
@@ -825,29 +825,29 @@ export function LotteryInfoPage() {
                 >
                   <div className="flex items-center gap-3.5">
                     <span
-                      className="shrink-0 text-xs font-black px-2 py-0.5 rounded"
+                      className="shrink-0 text-xs font-black px-2.5 py-1 rounded"
                       style={{ color: info.accentColor, background: `${info.accentColor}18` }}
                     >
                       Q
                     </span>
-                    <span className="text-base font-bold text-white leading-snug">{item.q}</span>
+                    <span className="text-base sm:text-lg font-bold text-white leading-snug">{item.q}</span>
                   </div>
                   <div className="shrink-0 text-muted-foreground/60">
                     {openFaq === i
-                      ? <ChevronUp className="size-4" />
-                      : <ChevronDown className="size-4" />
+                      ? <ChevronUp className="size-5" />
+                      : <ChevronDown className="size-5" />
                     }
                   </div>
                 </button>
                 {openFaq === i && (
                   <div className="flex gap-3.5 px-5 sm:px-6 pb-5 pt-0">
                     <span
-                      className="shrink-0 text-xs font-black px-2 py-0.5 rounded h-fit mt-0.5"
-                      style={{ color: '#6b7280', background: 'rgba(255,255,255,0.05)' }}
+                      className="shrink-0 text-xs font-black px-2.5 py-1 rounded h-fit mt-0.5"
+                      style={{ color: '#9ca3af', background: 'rgba(255,255,255,0.05)' }}
                     >
                       A
                     </span>
-                    <p className="text-sm text-gray-400 leading-relaxed font-normal">{item.a}</p>
+                    <p className="text-[15px] sm:text-base text-zinc-300 leading-relaxed font-medium">{item.a}</p>
                   </div>
                 )}
               </div>
@@ -874,12 +874,12 @@ export function LotteryInfoPage() {
             <h3 className="text-2xl sm:text-3xl font-black text-white uppercase tracking-tight mb-2">
               Ready to Play {info.name}?
             </h3>
-            <p className="text-sm text-muted-foreground max-w-md mx-auto mb-6">
+            <p className="text-base text-zinc-300 max-w-lg mx-auto mb-6 leading-relaxed font-medium">
               Pick your lucky numbers, select upcoming draw slots, and win cash prizes with instant wallet payouts.
             </p>
             <button
               onClick={handlePlayNow}
-              className="px-10 py-4 gold-gradient text-white font-extrabold rounded-xl hover:opacity-90 transition-all text-xs tracking-wider uppercase shadow-[0_0_20px_rgba(224,172,44,0.25)] hover:shadow-[0_0_35px_rgba(224,172,44,0.4)] border border-primary/20"
+              className="px-10 py-4 gold-gradient text-white font-black rounded-xl hover:opacity-90 transition-all text-sm tracking-wider uppercase shadow-[0_0_20px_rgba(224,172,44,0.25)] hover:shadow-[0_0_35px_rgba(224,172,44,0.4)] border border-primary/20"
             >
               Play {info.name} Now
             </button>
