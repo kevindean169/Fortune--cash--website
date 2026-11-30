@@ -302,18 +302,18 @@ export function HomePage() {
       </section>
 
       {/* Games Strip */}
-      <section className="py-16 bg-background">
+      <section className="py-6 sm:py-16 bg-background">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between mb-8">
+          <div className="flex items-center justify-between mb-4 sm:mb-8">
             <div>
-              <h2 className="text-3xl font-extrabold tracking-tight">Available Lotteries</h2>
-              <p className="text-muted-foreground mt-1">Pick your game and play today</p>
+              <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight">Available Lotteries</h2>
+              <p className="text-muted-foreground text-xs sm:text-sm mt-0.5 sm:mt-1">Pick your game and play today</p>
             </div>
-            <Button variant="ghost" onClick={() => navigate('lotteries')} className="text-primary gap-1">
+            <Button variant="ghost" onClick={() => navigate('lotteries')} className="text-primary gap-1 text-xs sm:text-sm">
               All Lotteries <ArrowRight className="size-4" />
             </Button>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
             {GAMES.map(game => {
               const getGameLogoSrc = (id: string) => {
                 switch (id) {
@@ -343,9 +343,9 @@ export function HomePage() {
                   <Card className="bg-[#050505] border border-primary/20 hover:border-primary/60 transition-all h-full overflow-hidden group/card relative rounded-2xl">
                     <div className="absolute inset-0 bg-gradient-to-b from-primary/0 to-primary/5 opacity-0 group-hover/card:opacity-100 transition-opacity duration-500 pointer-events-none" />
 
-                    <CardContent className="p-8 flex flex-col items-center justify-center text-center h-full relative z-10">
+                    <CardContent className="py-4 px-4 sm:p-6 lg:p-8 flex flex-col items-center justify-center text-center relative z-10">
                       {logoSrc ? (
-                        <div className="h-52 w-52 flex-shrink-0 mb-1 group-hover/card:scale-105 transition-transform duration-500 relative">
+                        <div className="h-48 w-48 sm:h-52 sm:w-52 flex-shrink-0 -mt-1 mb-1 group-hover/card:scale-105 transition-transform duration-500 relative">
                           {/* Optional: Add a separate div for glow if needed, avoiding filter on the img itself */}
                           <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(224,172,44,0.15)_0%,transparent_70%)]" />
                           <img
@@ -355,11 +355,11 @@ export function HomePage() {
                           />
                         </div>
                       ) : (
-                        <span className="text-6xl mb-6 group-hover/card:scale-105 transition-transform duration-500">{game.icon}</span>
+                        <span className="text-6xl mb-4 group-hover/card:scale-105 transition-transform duration-500">{game.icon}</span>
                       )}
 
-                      <h3 className="text-2xl font-extrabold text-primary mb-3 tracking-wide">{game.name}</h3>
-                      <p className="text-sm text-muted-foreground leading-relaxed">{game.description}</p>
+                      <h3 className="text-2xl sm:text-2xl font-black text-primary mb-1 tracking-wide">{game.name}</h3>
+                      <p className="text-[15px] sm:text-sm font-semibold text-zinc-200 sm:text-muted-foreground leading-tight sm:leading-relaxed max-w-sm">{game.description}</p>
                     </CardContent>
                   </Card>
                 </button>
