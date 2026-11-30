@@ -559,7 +559,7 @@ export function LotteryInfoPage() {
               <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-white uppercase tracking-tight leading-none mb-3">
                 {info.name}
               </h1>
-              <p className="text-base sm:text-lg font-medium text-zinc-300 max-w-lg leading-relaxed">{info.tagline}</p>
+              <p className="text-base sm:text-lg text-muted-foreground max-w-lg leading-relaxed">{info.tagline}</p>
             </div>
 
             {/* Play Now Button */}
@@ -646,7 +646,7 @@ export function LotteryInfoPage() {
                     className="w-10 h-0.5 rounded-full mb-3"
                     style={{ background: `linear-gradient(to right, ${opt.color}, transparent)` }}
                   />
-                  <p className="text-[15px] sm:text-base text-zinc-300 leading-relaxed font-medium">{opt.description}</p>
+                  <p className="text-base sm:text-lg text-gray-400 leading-relaxed font-normal">{opt.description}</p>
                 </div>
               </div>
             ))}
@@ -691,7 +691,7 @@ export function LotteryInfoPage() {
                     }}
                   >
                     <h3 className="font-extrabold text-lg sm:text-xl text-white mb-1.5">{step.title}</h3>
-                    <p className="text-[15px] sm:text-base text-zinc-300 leading-relaxed font-medium">{step.desc}</p>
+                    <p className="text-base sm:text-lg text-gray-400 leading-relaxed font-normal">{step.desc}</p>
                   </div>
                 </div>
               ))}
@@ -724,7 +724,7 @@ export function LotteryInfoPage() {
                   </div>
                   <div>
                     <h3 className="font-extrabold text-lg sm:text-xl text-white mb-1.5">{rule.rule}</h3>
-                    <p className="text-[15px] sm:text-base text-zinc-300 leading-relaxed font-medium">{rule.desc}</p>
+                    <p className="text-base sm:text-lg text-gray-400 leading-relaxed font-normal">{rule.desc}</p>
                   </div>
                 </div>
               ))}
@@ -767,7 +767,7 @@ export function LotteryInfoPage() {
                     </div>
                     <div>
                       <p className="text-base sm:text-lg font-extrabold text-white mb-1">{item.title}</p>
-                      <p className="text-[14px] sm:text-base text-zinc-300 leading-relaxed font-medium">{item.desc}</p>
+                      <p className="text-sm sm:text-base text-gray-400 leading-relaxed font-normal">{item.desc}</p>
                     </div>
                   </div>
                 ))}
@@ -794,7 +794,7 @@ export function LotteryInfoPage() {
                     >
                       {i + 1}
                     </span>
-                    <p className="text-[14px] sm:text-base text-zinc-300 leading-relaxed font-medium">{tip}</p>
+                    <p className="text-sm sm:text-base text-gray-400 leading-relaxed font-normal">{tip}</p>
                   </div>
                 ))}
               </div>
@@ -843,11 +843,11 @@ export function LotteryInfoPage() {
                   <div className="flex gap-3.5 px-5 sm:px-6 pb-5 pt-0">
                     <span
                       className="shrink-0 text-xs font-black px-2.5 py-1 rounded h-fit mt-0.5"
-                      style={{ color: '#9ca3af', background: 'rgba(255,255,255,0.05)' }}
+                      style={{ color: '#6b7280', background: 'rgba(255,255,255,0.05)' }}
                     >
                       A
                     </span>
-                    <p className="text-[15px] sm:text-base text-zinc-300 leading-relaxed font-medium">{item.a}</p>
+                    <p className="text-base sm:text-lg text-gray-400 leading-relaxed font-normal">{item.a}</p>
                   </div>
                 )}
               </div>
@@ -874,7 +874,7 @@ export function LotteryInfoPage() {
             <h3 className="text-2xl sm:text-3xl font-black text-white uppercase tracking-tight mb-2">
               Ready to Play {info.name}?
             </h3>
-            <p className="text-base text-zinc-300 max-w-lg mx-auto mb-6 leading-relaxed font-medium">
+            <p className="text-base text-muted-foreground max-w-lg mx-auto mb-6 leading-relaxed">
               Pick your lucky numbers, select upcoming draw slots, and win cash prizes with instant wallet payouts.
             </p>
             <button
