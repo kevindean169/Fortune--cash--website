@@ -1903,7 +1903,11 @@ export function MoneyTimePage() {
 
         {/* SOLD OUT */}
         {activeTab === 'recent' && (
-          <RecentDrawsTab lotteryId={lotteryId || '1'} />
+          <RecentDrawsTab
+            lotteryId={lotteryId || '1'}
+            isMonstaEnabled={priceData?.customer_monstaball !== false && Boolean(config.games?.some((g: any) => g.name.toLowerCase().includes('monsta')))}
+            isMegaEnabled={Boolean(config.games?.some((g: any) => g.name.toLowerCase().includes('mega')))}
+          />
         )}
 
         {activeTab === 'soldout' && (

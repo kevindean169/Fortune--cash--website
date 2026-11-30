@@ -12,6 +12,8 @@ import {
 
 interface RecentDrawsTabProps {
   lotteryId: string
+  isMonstaEnabled?: boolean
+  isMegaEnabled?: boolean
 }
 
 function formatDateTimeToLocal(dateTimeStr: string): string {
@@ -30,7 +32,7 @@ function formatDateTimeToLocal(dateTimeStr: string): string {
   return `${localDateDisplay} ${localTimeDisplay}`;
 }
 
-export function RecentDrawsTab({ lotteryId }: RecentDrawsTabProps) {
+export function RecentDrawsTab({ lotteryId, isMonstaEnabled = true, isMegaEnabled = true }: RecentDrawsTabProps) {
   const [data, setData] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -83,7 +85,8 @@ export function RecentDrawsTab({ lotteryId }: RecentDrawsTabProps) {
           <div className="text-center py-8 text-muted-foreground font-semibold">No recent draws found.</div>
         ) : (
           <>
-            <Card className="bg-fortune-card border border-border/60 mb-6">
+            {/* Desktop Table View (>= sm) */}
+            <Card className="bg-fortune-card border border-border/60 mb-6 hidden sm:block">
               <CardContent className="p-0 overflow-x-auto">
                 <Table>
                   <TableHeader className="bg-muted/15 border-b border-primary/20">
@@ -98,7 +101,9 @@ export function RecentDrawsTab({ lotteryId }: RecentDrawsTabProps) {
                     {data.map((draw, i) => {
                        const mainNumber = draw.cashpot_no || draw.pick2_no || draw.winning_number || ''
                        const numbers = mainNumber ? String(mainNumber).split(/[,-]/).map(n => n.trim()) : []
-                       const hasMegaMonsta = Boolean(draw.megaball || draw.monstaball)
+                       const showMega = isMegaEnabled && Boolean(draw.megaball)
+                       const showMonsta = isMonstaEnabled && Boolean(draw.monstaball)
+                       const hasMegaMonsta = showMega || showMonsta
                        
                        return (
                         <TableRow key={`${draw.id}-${i}`} className="hover:bg-white/5 border-border/50 group transition-colors">
@@ -128,13 +133,13 @@ export function RecentDrawsTab({ lotteryId }: RecentDrawsTabProps) {
                               
                               {hasMegaMonsta && (
                                 <div className="flex items-center gap-2 ml-2 pl-4 border-l border-border/50">
-                                  {draw.megaball && (
+                                  {showMega && (
                                     <div className="flex flex-col items-center gap-1">
                                       <div className={`number-ball size-8 ${draw.megaball === 'yellow' ? 'number-ball-monsta' : 'number-ball-result'}`} />
                                       <span className="text-[9px] text-amber-400 tracking-wider uppercase font-bold">Mega</span>
                                     </div>
                                   )}
-                                  {draw.monstaball && (
+                                  {showMonsta && (
                                     <div className="flex flex-col items-center gap-1">
                                       <div className={`number-ball size-8 ${draw.monstaball === 'red' ? 'number-ball-mega' : 'number-ball-result'}`} />
                                       <span className="text-[9px] text-red-400 tracking-wider uppercase font-bold">Monsta</span>
@@ -151,6 +156,79 @@ export function RecentDrawsTab({ lotteryId }: RecentDrawsTabProps) {
                 </Table>
               </CardContent>
             </Card>
+
+            {/* Mobile Responsive List (< sm) */}
+            <div className="block sm:hidden space-y-3 mb-6">
+              {data.map((draw, i) => {
+                const mainNumber = draw.cashpot_no || draw.pick2_no || draw.winning_number || ''
+                const numbers = mainNumber ? String(mainNumber).split(/[,-]/).map(n => n.trim()) : []
+                const showMega = isMegaEnabled && Boolean(draw.megaball)
+                const showMonsta = isMonstaEnabled && Boolean(draw.monstaball)
+                const hasMegaMonsta = showMega || showMonsta
+
+                return (
+                  <div
+                    key={`mobile-${draw.id}-${i}`}
+                    className="bg-black/50 border border-border/60 rounded-xl p-3.5 space-y-2.5"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <span className="font-extrabold text-foreground text-sm">Draw #{draw.draw_no}</span>
+                        <span className="text-[10px] text-primary font-bold uppercase px-2 py-0.5 bg-primary/10 rounded border border-primary/20">
+                          {draw.lottery_type}
+                        </span>
+                      </div>
+                      <span className="text-[11px] text-zinc-400 font-medium">
+                        {formatDateTimeToLocal(draw.draw_time)}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between pt-2 border-t border-white/5">
+                      <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">
+                        Result
+                      </span>
+                      <div className="flex items-center gap-3">
+                        <div className="flex items-center gap-1.5 flex-wrap justify-end">
+                          {numbers.map((num: string, idx: number) => {
+                            const numLabel = numbers.length > 1
+                              ? `N${idx + 1}`
+                              : draw.lottery_type?.toLowerCase().includes('cashpot')
+                                ? 'POT'
+                                : 'NUM'
+
+                            return (
+                              <div key={idx} className="flex flex-col items-center gap-0.5">
+                                <div className="number-ball number-ball-result size-7 text-xs font-black">
+                                  {num}
+                                </div>
+                                <span className="text-[8px] text-muted-foreground font-bold tracking-wider uppercase">{numLabel}</span>
+                              </div>
+                            )
+                          })}
+                        </div>
+
+                        {hasMegaMonsta && (
+                          <div className="flex items-center gap-1.5 pl-2.5 border-l border-border/50">
+                            {showMega && (
+                              <div className="flex flex-col items-center gap-0.5">
+                                <div className={`number-ball size-7 ${draw.megaball === 'yellow' ? 'number-ball-monsta' : 'number-ball-result'}`} />
+                                <span className="text-[8px] text-amber-400 tracking-wider uppercase font-bold">Mega</span>
+                              </div>
+                            )}
+                            {showMonsta && (
+                              <div className="flex flex-col items-center gap-0.5">
+                                <div className={`number-ball size-7 ${draw.monstaball === 'red' ? 'number-ball-mega' : 'number-ball-result'}`} />
+                                <span className="text-[8px] text-red-400 tracking-wider uppercase font-bold">Monsta</span>
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
             {lastPage > 1 && (
               <div className="flex justify-center gap-2 mt-4">
                 <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage(p => Math.max(1, p - 1))}>

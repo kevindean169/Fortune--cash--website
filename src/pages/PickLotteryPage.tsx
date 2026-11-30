@@ -2448,6 +2448,8 @@ export function PickLotteryPage() {
                     const p3Monsta = draw.p3_monstaball || 'white'
                     const p4Mega = draw.p4_megaball || draw.p3_megaball || 'white'
                     const p4Monsta = draw.p4_monstaball || draw.p3_monstaball || 'white'
+                    const hasP3Special = (megaballGame || monstaballGame)
+                    const hasP4Special = (megaballGame || monstaballGame)
 
                     return (
                       <div
@@ -2465,92 +2467,108 @@ export function PickLotteryPage() {
                         </div>
 
                         {/* Balls */}
-                        <div className="flex flex-wrap items-center gap-3">
+                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
                           {/* Pick 3 */}
                           {draw.pick3 && (
-                            <div className="flex items-center gap-1.5 bg-black/60 border border-border/40 px-2.5 py-1.5 rounded-lg">
-                              <span className="text-[10px] text-muted-foreground font-bold mr-0.5">P3:</span>
-                              {String(draw.pick3).split('').map((digit: string, dIdx: number) => (
-                                <span
-                                  key={dIdx}
-                                  className="number-ball number-ball-result size-6 text-[11px] font-black"
-                                >
-                                  {digit}
-                                </span>
-                              ))}
+                            <div className="flex items-center justify-between sm:justify-start gap-1.5 bg-black/60 border border-border/40 px-2.5 py-1.5 rounded-lg w-full sm:w-auto">
+                              <div className="flex items-center gap-1.5">
+                                <span className="text-[10px] text-muted-foreground font-bold mr-0.5">P3:</span>
+                                {String(draw.pick3).split('').map((digit: string, dIdx: number) => (
+                                  <span
+                                    key={dIdx}
+                                    className="number-ball number-ball-result size-6 text-[11px] font-black"
+                                  >
+                                    {digit}
+                                  </span>
+                                ))}
+                              </div>
 
                               {/* Mega & Monsta for Pick 3 */}
-                              <div className="flex items-center gap-2 ml-1.5 pl-2 border-l border-white/10">
-                                <div className="flex items-center gap-1" title={`P3 Mega: ${p3Mega}`}>
-                                  <div
-                                    className={`number-ball size-5.5 ${
-                                      isMegaActive(p3Mega)
-                                        ? 'number-ball-monsta'
-                                        : 'number-ball-result'
-                                    }`}
-                                  />
-                                  <span className={`text-[9px] font-bold uppercase ${isMegaActive(p3Mega) ? 'text-amber-400' : 'text-zinc-500'}`}>
-                                    Mega
-                                  </span>
-                                </div>
+                              {hasP3Special && (
+                                <div className="flex items-center gap-2 ml-1.5 pl-2 border-l border-white/10">
+                                  {megaballGame && (
+                                    <div className="flex items-center gap-1" title={`P3 Mega: ${p3Mega}`}>
+                                      <div
+                                        className={`number-ball size-5.5 ${
+                                          isMegaActive(p3Mega)
+                                            ? 'number-ball-monsta'
+                                            : 'number-ball-result'
+                                        }`}
+                                      />
+                                      <span className={`text-[9px] font-bold uppercase ${isMegaActive(p3Mega) ? 'text-amber-400' : 'text-zinc-500'}`}>
+                                        Mega
+                                      </span>
+                                    </div>
+                                  )}
 
-                                <div className="flex items-center gap-1" title={`P3 Monsta: ${p3Monsta}`}>
-                                  <div
-                                    className={`number-ball size-5.5 ${
-                                      isMonstaActive(p3Monsta)
-                                        ? 'number-ball-mega'
-                                        : 'number-ball-result'
-                                    }`}
-                                  />
-                                  <span className={`text-[9px] font-bold uppercase ${isMonstaActive(p3Monsta) ? 'text-red-400' : 'text-zinc-500'}`}>
-                                    Monsta
-                                  </span>
+                                  {monstaballGame && (
+                                    <div className="flex items-center gap-1" title={`P3 Monsta: ${p3Monsta}`}>
+                                      <div
+                                        className={`number-ball size-5.5 ${
+                                          isMonstaActive(p3Monsta)
+                                            ? 'number-ball-mega'
+                                            : 'number-ball-result'
+                                        }`}
+                                      />
+                                      <span className={`text-[9px] font-bold uppercase ${isMonstaActive(p3Monsta) ? 'text-red-400' : 'text-zinc-500'}`}>
+                                        Monsta
+                                      </span>
+                                    </div>
+                                  )}
                                 </div>
-                              </div>
+                              )}
                             </div>
                           )}
 
                           {/* Pick 4 */}
                           {draw.pick4 && (
-                            <div className="flex items-center gap-1.5 bg-black/60 border border-border/40 px-2.5 py-1.5 rounded-lg">
-                              <span className="text-[10px] text-muted-foreground font-bold mr-0.5">P4:</span>
-                              {String(draw.pick4).split('').map((digit: string, dIdx: number) => (
-                                <span
-                                  key={dIdx}
-                                  className="number-ball number-ball-result size-6 text-[11px] font-black"
-                                >
-                                  {digit}
-                                </span>
-                              ))}
+                            <div className="flex items-center justify-between sm:justify-start gap-1.5 bg-black/60 border border-border/40 px-2.5 py-1.5 rounded-lg w-full sm:w-auto">
+                              <div className="flex items-center gap-1.5">
+                                <span className="text-[10px] text-muted-foreground font-bold mr-0.5">P4:</span>
+                                {String(draw.pick4).split('').map((digit: string, dIdx: number) => (
+                                  <span
+                                    key={dIdx}
+                                    className="number-ball number-ball-result size-6 text-[11px] font-black"
+                                  >
+                                    {digit}
+                                  </span>
+                                ))}
+                              </div>
 
                               {/* Mega & Monsta for Pick 4 */}
-                              <div className="flex items-center gap-2 ml-1.5 pl-2 border-l border-white/10">
-                                <div className="flex items-center gap-1" title={`P4 Mega: ${p4Mega}`}>
-                                  <div
-                                    className={`number-ball size-5.5 ${
-                                      isMegaActive(p4Mega)
-                                        ? 'number-ball-monsta'
-                                        : 'number-ball-result'
-                                    }`}
-                                  />
-                                  <span className={`text-[9px] font-bold uppercase ${isMegaActive(p4Mega) ? 'text-amber-400' : 'text-zinc-500'}`}>
-                                    Mega
-                                  </span>
-                                </div>
+                              {hasP4Special && (
+                                <div className="flex items-center gap-2 ml-1.5 pl-2 border-l border-white/10">
+                                  {megaballGame && (
+                                    <div className="flex items-center gap-1" title={`P4 Mega: ${p4Mega}`}>
+                                      <div
+                                        className={`number-ball size-5.5 ${
+                                          isMegaActive(p4Mega)
+                                            ? 'number-ball-monsta'
+                                            : 'number-ball-result'
+                                        }`}
+                                      />
+                                      <span className={`text-[9px] font-bold uppercase ${isMegaActive(p4Mega) ? 'text-amber-400' : 'text-zinc-500'}`}>
+                                        Mega
+                                      </span>
+                                    </div>
+                                  )}
 
-                                <div className="flex items-center gap-1" title={`P4 Monsta: ${p4Monsta}`}>
-                                  <div
-                                    className={`number-ball size-5.5 ${
-                                      isMonstaActive(p4Monsta)
-                                        ? 'number-ball-mega'
-                                        : 'number-ball-result'
-                                    }`}
-                                  />
-                                  <span className={`text-[9px] font-bold uppercase ${isMonstaActive(p4Monsta) ? 'text-red-400' : 'text-zinc-500'}`}>
-                                    Monsta
-                                  </span>
+                                  {monstaballGame && (
+                                    <div className="flex items-center gap-1" title={`P4 Monsta: ${p4Monsta}`}>
+                                      <div
+                                        className={`number-ball size-5.5 ${
+                                          isMonstaActive(p4Monsta)
+                                            ? 'number-ball-mega'
+                                            : 'number-ball-result'
+                                        }`}
+                                      />
+                                      <span className={`text-[9px] font-bold uppercase ${isMonstaActive(p4Monsta) ? 'text-red-400' : 'text-zinc-500'}`}>
+                                        Monsta
+                                      </span>
+                                    </div>
+                                  )}
                                 </div>
-                              </div>
+                              )}
                             </div>
                           )}
                         </div>
