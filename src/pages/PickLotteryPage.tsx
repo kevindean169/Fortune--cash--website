@@ -618,13 +618,21 @@ export function PickLotteryPage() {
       showAlert('You cannot place bets on Megaball or Monstaball without placing a Straight or Box bet first.')
       return
     }
-    const mainBetTotal = Number((straight + box).toFixed(2))
-    if (mega > mainBetTotal) {
-      showAlert(`Megaball bet amount ($${mega.toFixed(2)}) cannot be greater than the main bet amount ($${mainBetTotal.toFixed(2)}).`)
+    const maxMainBet = Math.max(straight, box)
+    if (mega > maxMainBet) {
+      showAlert('Megaball bet amount cannot be greater than the Straight or Box bet amount.')
       return
     }
-    if (monsta > mainBetTotal) {
-      showAlert(`Monstaball bet amount ($${monsta.toFixed(2)}) cannot be greater than the main bet amount ($${mainBetTotal.toFixed(2)}).`)
+    if (monsta > maxMainBet) {
+      showAlert('Monstaball bet amount cannot be greater than the Straight or Box bet amount.')
+      return
+    }
+    if (monsta > 0 && mega <= 0) {
+      showAlert('You cannot place a bet on Monstaball without placing a Megaball bet first.')
+      return
+    }
+    if (monsta > mega) {
+      showAlert('Monstaball bet amount cannot be greater than the Megaball bet amount.')
       return
     }
 
@@ -1023,7 +1031,7 @@ export function PickLotteryPage() {
           ? monstaballGame.bet_option
           : ['5', '10', '20', '50'],
         limitInfo: getMinRemainingLimit('monsta'),
-        isDisabled: !hasMainBet,
+        isDisabled: !hasMainBet || (parseFloat(megaballBet) || 0) <= 0,
       })
     }
 
@@ -1046,7 +1054,11 @@ export function PickLotteryPage() {
     }
     const targetGame = activeGames.find((g) => g.key === gameKey)
     if (targetGame?.isDisabled) {
-      showAlert('Please enter a Straight or Box bet amount first.')
+      if (gameKey === 'monstaball') {
+        showAlert('Please enter a Megaball bet amount first.')
+      } else {
+        showAlert('Please enter a Straight or Box bet amount first.')
+      }
       return
     }
     setTempBetAmount(targetGame?.amount || '')
@@ -1063,11 +1075,23 @@ export function PickLotteryPage() {
       newVal += val
     }
     const currentGame = activeGames.find((g) => g.key === editingGameKey)
+    let maxAllowed = Infinity
     if (currentGame?.presets && currentGame.presets.length > 0) {
-      const maxAllowed = Math.max(...currentGame.presets.map(Number))
-      if (newVal !== '' && parseFloat(newVal) > maxAllowed) {
-        newVal = maxAllowed.toString()
+      maxAllowed = Math.min(maxAllowed, Math.max(...currentGame.presets.map(Number)))
+    }
+    if (editingGameKey === 'megaball') {
+      const mainTotal = Math.max(parseFloat(straightBet) || 0, parseFloat(boxBet) || 0)
+      if (mainTotal > 0) {
+        maxAllowed = Math.min(maxAllowed, mainTotal)
       }
+    } else if (editingGameKey === 'monstaball') {
+      const megaAmt = parseFloat(megaballBet) || 0
+      if (megaAmt > 0) {
+        maxAllowed = Math.min(maxAllowed, megaAmt)
+      }
+    }
+    if (newVal !== '' && parseFloat(newVal) > maxAllowed) {
+      newVal = maxAllowed.toString()
     }
     setTempBetAmount(newVal)
   }
@@ -1076,11 +1100,23 @@ export function PickLotteryPage() {
     const targetGame = activeGames.find((g) => g.key === editingGameKey)
     if (targetGame) {
       let finalVal = tempBetAmount
+      let maxAllowed = Infinity
       if (targetGame.presets && targetGame.presets.length > 0) {
-        const maxAllowed = Math.max(...targetGame.presets.map(Number))
-        if (finalVal !== '' && parseFloat(finalVal) > maxAllowed) {
-          finalVal = maxAllowed.toString()
+        maxAllowed = Math.min(maxAllowed, Math.max(...targetGame.presets.map(Number)))
+      }
+      if (editingGameKey === 'megaball') {
+        const mainTotal = Math.max(parseFloat(straightBet) || 0, parseFloat(boxBet) || 0)
+        if (mainTotal > 0) {
+          maxAllowed = Math.min(maxAllowed, mainTotal)
         }
+      } else if (editingGameKey === 'monstaball') {
+        const megaAmt = parseFloat(megaballBet) || 0
+        if (megaAmt > 0) {
+          maxAllowed = Math.min(maxAllowed, megaAmt)
+        }
+      }
+      if (finalVal !== '' && parseFloat(finalVal) > maxAllowed) {
+        finalVal = maxAllowed.toString()
       }
       targetGame.setAmount(finalVal)
     }
@@ -1477,6 +1513,17 @@ export function PickLotteryPage() {
                                   min="0"
                                   step="1"
                                   value={game.amount}
+                                  onMouseDown={(e) => {
+                                    if (selectedDrawTimes.length === 0 || !betNumber.trim()) {
+                                      e.preventDefault()
+                                      showAlert('Please select draw time(s) and bet number first.')
+                                    }
+                                  }}
+                                  onFocus={() => {
+                                    if (selectedDrawTimes.length === 0 || !betNumber.trim()) {
+                                      showAlert('Please select draw time(s) and bet number first.')
+                                    }
+                                  }}
                                   onChange={(e) => {
                                     let val = e.target.value
                                     if (game.presets && game.presets.length > 0) {
@@ -1493,13 +1540,45 @@ export function PickLotteryPage() {
                                 />
                               </div>
 
+                              {(() => {
+                                const amtVal = parseFloat(game.amount) || 0
+                                if (amtVal <= 0) return null
+                                const lim = game.limitInfo.limit
+                                const maxOption = game.presets && game.presets.length > 0 ? Math.max(...game.presets.map(Number)) : Infinity
+                                if (amtVal > maxOption) {
+                                  return <p className="text-red-400 text-[11px] font-semibold mt-1.5 leading-tight">Exceeds bet option (${maxOption})</p>
+                                }
+                                if (lim !== Infinity && amtVal > lim) {
+                                  return <p className="text-red-400 text-[11px] font-semibold mt-1.5 leading-tight">Exceeds limit (${lim})</p>
+                                }
+                                if (game.key === 'megaball') {
+                                  const mainBet = Math.max(parseFloat(straightBet) || 0, parseFloat(boxBet) || 0)
+                                  if (amtVal > mainBet) {
+                                    return <p className="text-red-400 text-[11px] font-semibold mt-1.5 leading-tight">Cannot be greater than Straight or Box bet.</p>
+                                  }
+                                }
+                                if (game.key === 'monstaball') {
+                                  const megaBet = parseFloat(megaballBet) || 0
+                                  if (amtVal > megaBet) {
+                                    return <p className="text-red-400 text-[11px] font-semibold mt-1.5 leading-tight">Cannot be greater than Megaball bet.</p>
+                                  }
+                                }
+                                return null
+                              })()}
+
                               {/* Presets specific to THIS game */}
                               <div className="flex flex-wrap gap-1.5 mt-2.5">
                                 {game.presets.map((val: string) => (
                                   <button
                                     key={val}
                                     type="button"
-                                    onClick={() => game.setAmount(val)}
+                                    onClick={() => {
+                                      if (selectedDrawTimes.length === 0 || !betNumber.trim()) {
+                                        showAlert('Please select draw time(s) and bet number first.')
+                                        return
+                                      }
+                                      game.setAmount(val)
+                                    }}
                                     className={`px-2.5 py-1 border text-xs font-bold rounded-lg transition-all ${
                                       game.amount === val
                                         ? 'border-primary text-primary bg-primary/15'
@@ -1850,7 +1929,19 @@ export function PickLotteryPage() {
                       const maxAllowedPreset = currentGame?.presets && currentGame.presets.length > 0
                         ? Math.max(...currentGame.presets.map(Number))
                         : Infinity
-                      const isOverLimit = enteredVal > limitVal || enteredVal > maxAllowedPreset
+                      let ruleWarning = ''
+                      if (editingGameKey === 'megaball') {
+                        const mainBet = Math.max(parseFloat(straightBet) || 0, parseFloat(boxBet) || 0)
+                        if (mainBet > 0 && enteredVal > mainBet) {
+                          ruleWarning = 'Cannot be greater than Straight or Box bet.'
+                        }
+                      } else if (editingGameKey === 'monstaball') {
+                        const megaBet = parseFloat(megaballBet) || 0
+                        if (megaBet > 0 && enteredVal > megaBet) {
+                          ruleWarning = 'Cannot be greater than Megaball bet.'
+                        }
+                      }
+                      const isOverLimit = enteredVal > limitVal || enteredVal > maxAllowedPreset || Boolean(ruleWarning)
 
                       return (
                         <>
@@ -1864,9 +1955,9 @@ export function PickLotteryPage() {
                             {tempBetAmount || '0.00'}
                             {isOverLimit && (
                               <p className="absolute -bottom-5 left-0 text-red-400 text-[9px] font-semibold">
-                                {enteredVal > maxAllowedPreset
+                                {ruleWarning || (enteredVal > maxAllowedPreset
                                   ? `Exceeds bet option ($${maxAllowedPreset})`
-                                  : `Exceeds limit (${formatUsd(limitVal)})`}
+                                  : `Exceeds limit (${formatUsd(limitVal)})`)}
                               </p>
                             )}
                           </div>

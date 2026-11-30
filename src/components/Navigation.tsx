@@ -40,6 +40,49 @@ export function Navigation() {
   }
 
   const handleBackToLobby = () => {
+    // 1. PostMessage to parent window (if loaded in iframe on moneytimeja.com or similar)
+    try {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: 'BACK_TO_LOBBY', action: 'backToLobby' }, '*')
+        window.parent.postMessage('backToLobby', '*')
+        window.parent.postMessage('closeGame', '*')
+      }
+    } catch (e) {}
+
+    // 2. PostMessage to mobile app webviews (React Native, Android)
+    try {
+      if ((window as any).ReactNativeWebView) {
+        ;(window as any).ReactNativeWebView.postMessage(JSON.stringify({ type: 'BACK_TO_LOBBY', action: 'backToLobby' }))
+      }
+    } catch (e) {}
+    try {
+      const android = (window as any).Android
+      if (android) {
+        if (typeof android.backToLobby === 'function') android.backToLobby()
+        else if (typeof android.postMessage === 'function') {
+          android.postMessage(JSON.stringify({ type: 'BACK_TO_LOBBY', action: 'backToLobby' }))
+        }
+      }
+    } catch (e) {}
+
+    // 3. If running inside an iframe on the web (e.g. moneytimeja.com), redirect the top window back to lobby
+    if (window.self !== window.top) {
+      try {
+        const referrer = document.referrer
+        if (referrer) {
+          const url = new URL(referrer)
+          window.top!.location.href = `${url.origin}/`
+          return
+        }
+      } catch (e) {}
+
+      try {
+        window.top!.location.href = 'https://moneytimeja.com/'
+        return
+      } catch (e) {}
+    }
+
+    // 4. Default native app URL redirect (for Android / mobile WebViews that intercept back-to-lobby)
     const baseUrl = (import.meta.env.VITE_API_URL || 'https://ja.fortunescash.com').replace(/\/$/, '')
     window.location.href = `${baseUrl}/api/back-to-lobby`
   }
