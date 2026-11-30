@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useMemo } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
-import { ArrowLeft, Clock, Trash2, X, RefreshCw, Hash, Ticket, ChevronRight, Info } from 'lucide-react'
+import { ArrowLeft, Clock, Trash2, X, RefreshCw, Hash, Ticket, ChevronRight, Info, ChevronDown, Delete, Sparkles } from 'lucide-react'
 import { useAuth } from '@/context/AuthContext'
 import { useDateTimeCountdown } from '@/hooks/useDateTimeCountdown'
 import { LotterySkeleton } from '@/components/LotterySkeleton'
@@ -244,6 +244,8 @@ export function PickLotteryPage() {
   const [selectedDrawTimes, setSelectedDrawTimes] = useState<string[]>([])
   const [pickType, setPickType] = useState<3 | 4>(3) // Pick 3 or Pick 4
   const [betNumber, setBetNumber] = useState<string>('')
+  const [showBetNumberModal, setShowBetNumberModal] = useState<boolean>(false)
+  const [tempBetNumber, setTempBetNumber] = useState<string>('')
 
   // 2x2 Bet Amount inputs
   const [straightBet, setStraightBet] = useState<string>('')
@@ -543,9 +545,13 @@ export function PickLotteryPage() {
       showAlert(`Draw time ${formatDrawTimeToLocal(time).timeOnly} has already passed.`)
       return
     }
-    setSelectedDrawTimes((prev) =>
-      prev.includes(time) ? prev.filter((t) => t !== time) : [...prev, time]
-    )
+    setSelectedDrawTimes((prev) => {
+      const updated = prev.includes(time) ? prev.filter((t) => t !== time) : [...prev, time]
+      if (updated.length === 0) {
+        setBetNumber('')
+      }
+      return updated
+    })
   }
 
   // Quick Pick
@@ -620,6 +626,18 @@ export function PickLotteryPage() {
     if (monsta > mainBetTotal) {
       showAlert(`Monstaball bet amount ($${monsta.toFixed(2)}) cannot be greater than the main bet amount ($${mainBetTotal.toFixed(2)}).`)
       return
+    }
+
+    // Check against maximum allowed bet options
+    for (const game of activeGames) {
+      const amt = parseFloat(game.amount) || 0
+      if (amt > 0 && game.presets && game.presets.length > 0) {
+        const maxAllowed = Math.max(...game.presets.map(Number))
+        if (amt > maxAllowed) {
+          showAlert(`Bet amount of $${amt.toFixed(2)} for ${game.name} exceeds the maximum allowed bet option of $${maxAllowed}.`)
+          return
+        }
+      }
     }
 
     // Validate Straight limits
@@ -1044,13 +1062,27 @@ export function PickLotteryPage() {
     } else {
       newVal += val
     }
+    const currentGame = activeGames.find((g) => g.key === editingGameKey)
+    if (currentGame?.presets && currentGame.presets.length > 0) {
+      const maxAllowed = Math.max(...currentGame.presets.map(Number))
+      if (newVal !== '' && parseFloat(newVal) > maxAllowed) {
+        newVal = maxAllowed.toString()
+      }
+    }
     setTempBetAmount(newVal)
   }
 
   const applyTempBetAmount = () => {
     const targetGame = activeGames.find((g) => g.key === editingGameKey)
     if (targetGame) {
-      targetGame.setAmount(tempBetAmount)
+      let finalVal = tempBetAmount
+      if (targetGame.presets && targetGame.presets.length > 0) {
+        const maxAllowed = Math.max(...targetGame.presets.map(Number))
+        if (finalVal !== '' && parseFloat(finalVal) > maxAllowed) {
+          finalVal = maxAllowed.toString()
+        }
+      }
+      targetGame.setAmount(finalVal)
     }
     setEditingGameKey(null)
   }
@@ -1378,13 +1410,38 @@ export function PickLotteryPage() {
                           type="text"
                           maxLength={pickType === 3 ? 3 : 4}
                           value={betNumber}
+                          onFocus={() => {
+                            if (selectedDrawTimes.length === 0) {
+                              showAlert('Please select draw time(s) first.')
+                            }
+                          }}
                           onChange={(e) => {
+                            if (selectedDrawTimes.length === 0) {
+                              showAlert('Please select draw time(s) first.')
+                              return
+                            }
                             const val = e.target.value.replace(/\D/g, '')
                             setBetNumber(val)
                           }}
                           placeholder={`Enter ${pickType}-digit number (e.g. ${pickType === 3 ? '123' : '1234'})`}
                           className="w-full bg-transparent text-white px-3 py-3 text-sm focus:outline-none placeholder:text-muted-foreground/40 font-mono tracking-widest"
                         />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (selectedDrawTimes.length === 0) {
+                              showAlert('Please select draw time(s) first.')
+                              return
+                            }
+                            setTempBetNumber(betNumber)
+                            setShowBetNumberModal(true)
+                          }}
+                          className="px-3.5 py-3 bg-neutral-900 border-l border-neutral-800 text-muted-foreground hover:text-white transition-colors text-xs font-bold shrink-0 flex items-center gap-1.5"
+                          title="Open Number Pad"
+                        >
+                          <Hash className="size-4 text-primary" />
+                          <span>Pad</span>
+                        </button>
                       </div>
                     </div>
 
@@ -1420,7 +1477,16 @@ export function PickLotteryPage() {
                                   min="0"
                                   step="1"
                                   value={game.amount}
-                                  onChange={(e) => game.setAmount(e.target.value)}
+                                  onChange={(e) => {
+                                    let val = e.target.value
+                                    if (game.presets && game.presets.length > 0) {
+                                      const maxAllowed = Math.max(...game.presets.map(Number))
+                                      if (val !== '' && parseFloat(val) > maxAllowed) {
+                                        val = maxAllowed.toString()
+                                      }
+                                    }
+                                    game.setAmount(val)
+                                  }}
                                   placeholder="0.00"
                                   disabled={isDisabled}
                                   className="w-full bg-[#0d0d0d] border border-border/80 rounded-xl pl-8 pr-4 py-2.5 text-sm font-bold text-foreground focus:outline-none focus:border-primary"
@@ -1660,20 +1726,28 @@ export function PickLotteryPage() {
                       </button>
                     </div>
 
-                    {/* Compact Number Input */}
-                    <div className="flex flex-1 items-center bg-black/60 border border-neutral-800 rounded-lg overflow-hidden focus-within:border-primary">
+                    {/* Compact Number Selector (Opens Modal, Prevents Mobile Keyboard) */}
+                    <div className="flex flex-1 items-center bg-black/60 border border-neutral-800 rounded-lg overflow-hidden hover:border-primary/50 transition-colors">
                       <span className="text-[11px] font-bold text-primary px-2.5 py-1 shrink-0 bg-primary/10 border-r border-border/40 uppercase">
                         Bet No.
                       </span>
-                      <input
-                        type="text"
-                        inputMode="numeric"
-                        maxLength={pickType === 3 ? 3 : 4}
-                        value={betNumber}
-                        onChange={(e) => setBetNumber(e.target.value.replace(/\D/g, ''))}
-                        placeholder={`Enter ${pickType}-digit number`}
-                        className="w-full bg-transparent text-white px-2 py-1 text-xs focus:outline-none font-mono tracking-widest placeholder:text-muted-foreground/40"
-                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (selectedDrawTimes.length === 0) {
+                            showAlert('Please select draw time(s) first.')
+                            return
+                          }
+                          setTempBetNumber(betNumber)
+                          setShowBetNumberModal(true)
+                        }}
+                        className="flex-1 px-2.5 py-1 flex items-center justify-between transition-all min-w-0 selected-number-dropdown"
+                      >
+                        <span className={`truncate text-xs font-mono tracking-widest ${betNumber ? 'text-primary font-extrabold' : 'text-muted-foreground/60'}`}>
+                          {betNumber ? `#${betNumber}` : 'Select ...'}
+                        </span>
+                        <ChevronDown className="size-3.5 shrink-0 ml-1 text-muted-foreground" />
+                      </button>
                     </div>
                   </div>
                 </CardContent>
@@ -1773,7 +1847,10 @@ export function PickLotteryPage() {
                       const currentGame = activeGames.find((g) => g.key === editingGameKey)
                       const enteredVal = parseFloat(tempBetAmount) || 0
                       const limitVal = currentGame?.limitInfo?.limit ?? Infinity
-                      const isOverLimit = enteredVal > limitVal
+                      const maxAllowedPreset = currentGame?.presets && currentGame.presets.length > 0
+                        ? Math.max(...currentGame.presets.map(Number))
+                        : Infinity
+                      const isOverLimit = enteredVal > limitVal || enteredVal > maxAllowedPreset
 
                       return (
                         <>
@@ -1787,7 +1864,9 @@ export function PickLotteryPage() {
                             {tempBetAmount || '0.00'}
                             {isOverLimit && (
                               <p className="absolute -bottom-5 left-0 text-red-400 text-[9px] font-semibold">
-                                Exceeds limit ({formatUsd(limitVal)})
+                                {enteredVal > maxAllowedPreset
+                                  ? `Exceeds bet option ($${maxAllowedPreset})`
+                                  : `Exceeds limit (${formatUsd(limitVal)})`}
                               </p>
                             )}
                           </div>
@@ -1829,7 +1908,16 @@ export function PickLotteryPage() {
 
                           <div className="flex justify-between items-center gap-3">
                             <button type="button" onClick={() => setEditingGameKey(null)} className="w-1/2 bg-transparent text-muted-foreground text-xs hover:text-foreground font-extrabold pb-1">Cancel</button>
-                            <button type="button" onClick={applyTempBetAmount} className="w-1/2 bet-add-btn-green text-fortune-navy text-sm font-bold py-3.5 rounded-xl gold-glow transition-all">Done</button>
+                            <button
+                              type="button"
+                              disabled={isOverLimit}
+                              onClick={applyTempBetAmount}
+                              className={`w-1/2 bet-add-btn-green text-fortune-navy text-sm font-bold py-3.5 rounded-xl gold-glow transition-all ${
+                                isOverLimit ? 'opacity-50 cursor-not-allowed' : ''
+                              }`}
+                            >
+                              Done
+                            </button>
                           </div>
                         </>
                       )
@@ -1838,6 +1926,168 @@ export function PickLotteryPage() {
                 </div>
               )}
             </div>
+
+            {/* Custom Bet Number Pad Modal (Pick 3 / Pick 4) - Matches Cashpot / Admin 1 Modal */}
+            {showBetNumberModal && (
+              <div
+                className="fixed inset-0 z-[110] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn"
+                onClick={() => setShowBetNumberModal(false)}
+              >
+                <div
+                  className="bg-fortune-card border border-border/60 rounded-2xl w-full max-w-sm p-5 sm:p-6 flex flex-col relative animate-fadeIn shadow-2xl"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  {/* Title & Pick 3 / 4 Switch */}
+                  <div className="flex items-center justify-between mb-3">
+                    <h3 className="font-black text-xl sm:text-2xl text-white">Pick your Bet Number</h3>
+                    <div className="flex p-0.5 bg-black/60 rounded-lg border border-neutral-800">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPickType(3)
+                          setTempBetNumber('')
+                        }}
+                        className={`px-2.5 py-1 rounded text-[10px] font-black uppercase transition-all ${
+                          pickType === 3 ? 'bg-primary text-black font-extrabold shadow-sm' : 'text-muted-foreground hover:text-white'
+                        }`}
+                      >
+                        Pick 3
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPickType(4)
+                          setTempBetNumber('')
+                        }}
+                        className={`px-2.5 py-1 rounded text-[10px] font-black uppercase transition-all ${
+                          pickType === 4 ? 'bg-primary text-black font-extrabold shadow-sm' : 'text-muted-foreground hover:text-white'
+                        }`}
+                      >
+                        Pick 4
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Subtitle & Quick Pick */}
+                  <div className="flex items-center justify-between mb-4">
+                    <p className="text-[11px] text-muted-foreground font-semibold">
+                      Enter {pickType} digits (000–{pickType === 3 ? '999' : '9999'})
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (selectedDrawTimes.length === 0) {
+                          showAlert('Please select draw time(s) first.')
+                          return
+                        }
+                        const max = pickType === 3 ? 1000 : 10000
+                        const randomNum = Math.floor(Math.random() * max).toString().padStart(pickType, '0')
+                        setTempBetNumber(randomNum)
+                      }}
+                      className="px-2.5 py-1 bg-neutral-900 border border-neutral-800 text-foreground text-[10px] font-bold rounded-lg hover:border-primary/50 transition-colors flex items-center gap-1 shrink-0"
+                    >
+                      <Sparkles className="size-3 text-primary" />
+                      Quick Pick
+                    </button>
+                  </div>
+
+                  {/* Large Digit Slots Display */}
+                  <div className="flex justify-center items-center gap-2.5 mb-5">
+                    {Array.from({ length: pickType }).map((_, idx) => {
+                      const digit = tempBetNumber[idx]
+                      const isCurrentSlot = idx === tempBetNumber.length
+                      return (
+                        <div
+                          key={idx}
+                          className={`w-14 h-14 sm:w-16 sm:h-16 rounded-xl border-2 flex items-center justify-center text-2xl font-black transition-all ${
+                            digit !== undefined
+                              ? 'border-primary bg-primary/20 text-primary shadow-[0_0_15px_rgba(224,172,44,0.3)] scale-105'
+                              : isCurrentSlot
+                                ? 'border-primary/60 bg-[#0d0d0d] text-muted-foreground/30 animate-pulse'
+                                : 'border-neutral-800 bg-[#0d0d0d] text-muted-foreground/30'
+                          }`}
+                        >
+                          {digit !== undefined ? digit : '—'}
+                        </div>
+                      )
+                    })}
+                  </div>
+
+                  {/* Keypad Grid (1-9, Clear, 0, Backspace) */}
+                  <div className="grid grid-cols-3 gap-2 mb-4">
+                    {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((digit) => (
+                      <button
+                        key={digit}
+                        type="button"
+                        onClick={() => {
+                          if (tempBetNumber.length < pickType) {
+                            setTempBetNumber((prev) => prev + digit)
+                          }
+                        }}
+                        className="h-12 rounded-xl border border-neutral-800 bg-[#0d0d0d] text-white font-black text-lg hover:border-primary/50 hover:bg-neutral-900 active:scale-95 transition-all flex items-center justify-center shadow-sm"
+                      >
+                        {digit}
+                      </button>
+                    ))}
+                    <button
+                      type="button"
+                      onClick={() => setTempBetNumber('')}
+                      className="h-12 rounded-xl border border-neutral-800 bg-[#0d0d0d] text-red-400 font-bold text-xs hover:border-red-500/50 hover:bg-neutral-900 active:scale-95 transition-all flex items-center justify-center uppercase tracking-wider"
+                    >
+                      Clear
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (tempBetNumber.length < pickType) {
+                          setTempBetNumber((prev) => prev + '0')
+                        }
+                      }}
+                      className="h-12 rounded-xl border border-neutral-800 bg-[#0d0d0d] text-white font-black text-lg hover:border-primary/50 hover:bg-neutral-900 active:scale-95 transition-all flex items-center justify-center shadow-sm"
+                    >
+                      0
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setTempBetNumber((prev) => prev.slice(0, -1))}
+                      className="h-12 rounded-xl border border-neutral-800 bg-[#0d0d0d] text-muted-foreground hover:text-white font-bold text-lg hover:border-primary/50 hover:bg-neutral-900 active:scale-95 transition-all flex items-center justify-center"
+                      aria-label="Backspace"
+                    >
+                      <Delete className="size-5" />
+                    </button>
+                  </div>
+
+                  {/* Footer Buttons */}
+                  <div className="flex justify-end gap-3 pt-3 border-t border-border/40">
+                    <Button
+                      variant="outline"
+                      type="button"
+                      onClick={() => setShowBetNumberModal(false)}
+                      className="border-neutral-800 bg-transparent text-muted-foreground hover:bg-neutral-900 rounded-xl px-5"
+                    >
+                      Cancel
+                    </Button>
+                    <Button
+                      type="button"
+                      disabled={tempBetNumber.length !== pickType}
+                      onClick={() => {
+                        if (selectedDrawTimes.length === 0) {
+                          showAlert('Please select draw time(s) first.')
+                          return
+                        }
+                        setBetNumber(tempBetNumber)
+                        setShowBetNumberModal(false)
+                      }}
+                      className={`bet-add-btn-green text-fortune-navy font-bold rounded-xl gold-glow px-6 ${
+                        tempBetNumber.length !== pickType ? 'opacity-40 cursor-not-allowed' : 'hover:opacity-90'
+                      }`}
+                    >
+                      DONE
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            )}
               </>
             )}
           </div>
