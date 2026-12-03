@@ -114,16 +114,16 @@ export function WalletPage() {
   return (
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 max-w-4xl mx-auto">
       {/* Header */}
-      <div className="mb-6 md:mb-10 flex flex-col md:flex-row md:items-end justify-between gap-4">
+      <div className="mb-6 md:mb-10 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl md:text-4xl font-extrabold tracking-tight mb-2">
+          <h1 className="text-2xl sm:text-3xl md:text-4xl font-extrabold tracking-tight mb-1 sm:mb-2">
             <span className="gold-text">Wallet</span> &amp; Transactions
           </h1>
           <p className="text-muted-foreground text-sm md:text-base">Manage your funds securely</p>
         </div>
         <Button 
           onClick={() => setIsWithdrawalOpen(true)}
-          className="bg-amber-500 hover:bg-amber-600 text-amber-950 font-bold"
+          className="bg-amber-500 hover:bg-amber-600 text-amber-950 font-bold w-full sm:w-auto"
         >
           <ArrowDownLeft className="size-4 mr-2" />
           Withdraw Funds
@@ -133,15 +133,15 @@ export function WalletPage() {
       <div className="space-y-5">
         {/* Balance Card */}
         <Card className="relative overflow-hidden bg-gradient-to-br from-fortune-blue/20 to-fortune-card border-fortune-blue/30">
-          <CardContent className="p-6 md:p-8">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
-              <div className="flex items-center gap-4">
-                <div className="size-12 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center shrink-0">
-                  <Wallet className="size-6 text-primary" />
+          <CardContent className="p-5 sm:p-6 md:p-8">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5 sm:gap-6">
+              <div className="flex items-center gap-3.5 sm:gap-4">
+                <div className="size-11 sm:size-12 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center shrink-0">
+                  <Wallet className="size-5 sm:size-6 text-primary" />
                 </div>
                 <div>
                   <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wider mb-0.5">Available Balance</p>
-                  <p className="text-3xl md:text-4.5xl font-black text-primary tracking-tight tabular-nums">
+                  <p className="text-2xl sm:text-3xl lg:text-4xl font-black text-primary tracking-tight tabular-nums">
                     {formatUsd(walletBalance)}
                   </p>
                 </div>

@@ -168,14 +168,14 @@ export function Navigation() {
           </div>
 
           {/* Desktop Nav */}
-          <nav className="hidden md:flex items-center gap-1">
+          <nav className="hidden md:flex items-center gap-0.5 lg:gap-1 min-w-0">
 
             {filteredMainNav.map(item => (
               <Link
                 key={item.id}
                 to={`/${item.id}`}
                 onClick={handleNavigate}
-                className={`rounded-md px-3 py-2 text-sm font-medium transition-colors hover:text-primary ${currentPath === item.id
+                className={`rounded-md px-2 lg:px-3 py-2 text-xs lg:text-sm font-medium whitespace-nowrap transition-colors hover:text-primary ${currentPath === item.id
                   ? 'text-primary'
                   : 'text-foreground/90'
                   }`}
@@ -186,15 +186,15 @@ export function Navigation() {
           </nav>
 
           {/* Right Actions */}
-          <div className="hidden md:flex items-center gap-3">
+          <div className="hidden md:flex items-center gap-2 lg:gap-3 shrink-0">
             {user ? (
               <>
                 <Link to="/wallet" onClick={handleNavigate}>
-                  <div className="flex items-center gap-2 rounded-full border-2 bg-[#050505] p-1 pr-4 transition-all border-primary/70 hover:border-primary hover:shadow-[0_0_10px_rgba(224,172,44,0.15)]">
-                    <div className="size-7 rounded-full border border-primary/50 bg-[#1a150c] flex items-center justify-center">
-                      <Wallet className="size-4 text-primary" />
+                  <div className="flex items-center gap-1.5 lg:gap-2 rounded-full border-2 bg-[#050505] p-1 pr-3 lg:pr-4 transition-all border-primary/70 hover:border-primary hover:shadow-[0_0_10px_rgba(224,172,44,0.15)]">
+                    <div className="size-6 lg:size-7 rounded-full border border-primary/50 bg-[#1a150c] flex items-center justify-center shrink-0">
+                      <Wallet className="size-3.5 lg:size-4 text-primary" />
                     </div>
-                    <span className="text-foreground font-bold tracking-wide text-sm">
+                    <span className="text-foreground font-bold tracking-wide text-xs lg:text-sm whitespace-nowrap">
                       {formatUsd(walletBalance)}
                     </span>
                   </div>
@@ -203,17 +203,19 @@ export function Navigation() {
                 {/* User Profile Dropdown */}
                 <div className="relative" onMouseLeave={() => setProfileOpen(false)}>
                   <button
+                    type="button"
+                    onClick={() => setProfileOpen(prev => !prev)}
                     onMouseEnter={() => setProfileOpen(true)}
-                    className={`flex items-center gap-2.5 rounded-full py-1.5 px-3 transition-colors ${['profile', 'dashboard'].includes(currentPath)
+                    className={`flex items-center gap-2 rounded-full py-1.5 px-2 lg:px-3 transition-colors ${['profile', 'dashboard'].includes(currentPath)
                       ? 'bg-primary/10 text-primary'
                       : 'hover:bg-white/5 text-foreground/90 hover:text-primary'
                       }`}
                   >
-                    <div className="size-7 rounded-full bg-primary/20 border border-primary/30 flex items-center justify-center">
-                      <User className="size-4 text-primary" />
+                    <div className="size-6 lg:size-7 rounded-full bg-primary/20 border border-primary/30 flex items-center justify-center shrink-0">
+                      <User className="size-3.5 lg:size-4 text-primary" />
                     </div>
-                    <span className="text-sm font-bold tracking-wide">{user.username}</span>
-                    <ChevronDown className={`size-3.5 opacity-70 transition-transform ${profileOpen ? 'rotate-180' : ''}`} />
+                    <span className="text-xs lg:text-sm font-bold tracking-wide max-w-[90px] lg:max-w-none truncate">{user.username}</span>
+                    <ChevronDown className={`size-3.5 opacity-70 transition-transform shrink-0 ${profileOpen ? 'rotate-180' : ''}`} />
                   </button>
 
                   {profileOpen && (
@@ -260,12 +262,12 @@ export function Navigation() {
           </div>
 
           {/* Mobile Actions */}
-          <div className="flex md:hidden items-center gap-2">
+          <div className="flex md:hidden items-center gap-1.5 sm:gap-2 shrink-0">
             <Button
               variant="ghost"
               size="sm"
               onClick={handleBackToLobby}
-              className="border-2 border-primary bg-[#050505] text-primary hover:text-white hover:border-primary hover:shadow-[0_0_10px_rgba(224,172,44,0.15)] hover:bg-primary/10 font-bold transition-all text-xs px-3 h-8 rounded-lg"
+              className="border-2 border-primary bg-[#050505] text-primary hover:text-white hover:border-primary hover:shadow-[0_0_10px_rgba(224,172,44,0.15)] hover:bg-primary/10 font-bold transition-all text-[11px] sm:text-xs px-2 sm:px-3 h-8 rounded-lg whitespace-nowrap"
             >
               Back to Lobby
             </Button>

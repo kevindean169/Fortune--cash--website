@@ -144,24 +144,24 @@ export function MyWinningsPage() {
   }
 
   return (
-    <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+    <div className="space-y-5 sm:space-y-6 animate-in fade-in slide-in-from-bottom-2">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4 sm:mb-8">
         <div>
-          <h1 className="text-3xl font-extrabold text-foreground flex items-center gap-2">
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-foreground flex items-center gap-2">
             My <span className="gold-text">Winnings</span>
-            <Trophy className="size-6 text-primary animate-pulse" />
+            <Trophy className="size-5 sm:size-6 text-primary animate-pulse" />
           </h1>
-          <p className="text-muted-foreground text-sm mt-1">Review your successful bet slips and total payouts</p>
+          <p className="text-muted-foreground text-xs sm:text-sm mt-1">Review your successful bet slips and total payouts</p>
         </div>
-        <div className="bg-fortune-card border border-border/60 rounded-xl px-5 py-3 flex items-center gap-3">
+        <div className="bg-fortune-card border border-border/60 rounded-xl px-4 sm:px-5 py-2.5 sm:py-3 flex items-center justify-between sm:justify-center gap-3 shrink-0">
           <span className="text-muted-foreground text-xs uppercase font-medium">This Page Winnings:</span>
           <span className="text-primary font-extrabold text-lg">{formatUsd(totalWinnings)}</span>
         </div>
       </div>
 
       {/* Filter Bar */}
-      <div className="flex flex-col lg:flex-row gap-4 items-stretch lg:items-center justify-between mb-6 bg-fortune-card border border-border/60 p-4 rounded-xl">
-        <div className="relative flex-1 max-w-md">
+      <div className="flex flex-col lg:flex-row gap-3 sm:gap-4 items-stretch lg:items-center justify-between mb-6 bg-fortune-card border border-border/60 p-3.5 sm:p-4 rounded-xl">
+        <div className="relative flex-1 lg:max-w-md">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground size-4" />
           <input
             type="text"
@@ -172,7 +172,7 @@ export function MyWinningsPage() {
           />
         </div>
 
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3">
           {/* Quick Filters */}
           <div className="flex bg-background border border-border rounded-xl p-1">
             <button
@@ -180,7 +180,7 @@ export function MyWinningsPage() {
                 setTimeFilter('all')
                 setSelectedDate('')
               }}
-              className={`px-4 py-2 text-xs font-bold rounded-lg uppercase tracking-wider transition-all cursor-pointer ${timeFilter === 'all'
+              className={`flex-1 sm:flex-initial px-3 sm:px-4 py-2 text-xs font-bold rounded-lg uppercase tracking-wider whitespace-nowrap transition-all cursor-pointer ${timeFilter === 'all'
                 ? 'bg-primary text-primary-foreground shadow-md'
                 : 'text-muted-foreground hover:text-foreground'
                 }`}
@@ -192,7 +192,7 @@ export function MyWinningsPage() {
                 setTimeFilter('today')
                 setSelectedDate('')
               }}
-              className={`px-4 py-2 text-xs font-bold rounded-lg uppercase tracking-wider transition-all cursor-pointer ${timeFilter === 'today'
+              className={`flex-1 sm:flex-initial px-3 sm:px-4 py-2 text-xs font-bold rounded-lg uppercase tracking-wider whitespace-nowrap transition-all cursor-pointer ${timeFilter === 'today'
                 ? 'bg-primary text-primary-foreground shadow-md'
                 : 'text-muted-foreground hover:text-foreground'
                 }`}
@@ -202,8 +202,8 @@ export function MyWinningsPage() {
           </div>
 
           {/* Specific Date Picker */}
-          <div className="relative flex items-center bg-background border border-border rounded-xl px-3 py-1">
-            <Calendar className="text-muted-foreground size-4 mr-2" />
+          <div className="relative flex items-center bg-background border border-border rounded-xl px-3 py-2 sm:py-1">
+            <Calendar className="text-muted-foreground size-4 mr-2 shrink-0" />
             <input
               type="date"
               value={selectedDate}
@@ -215,7 +215,7 @@ export function MyWinningsPage() {
                   setTimeFilter('all')
                 }
               }}
-              className="bg-transparent border-0 text-xs text-foreground focus:outline-none cursor-pointer [color-scheme:dark]"
+              className="w-full sm:w-auto bg-transparent border-0 text-xs text-foreground focus:outline-none cursor-pointer [color-scheme:dark]"
             />
           </div>
         </div>
@@ -353,7 +353,7 @@ export function MyWinningsPage() {
           {selectedWinning && (
             <div className="relative w-full">
               {/* Floating Logo */}
-              <div className="absolute -top-12 -left-6 z-20 w-32 h-32 drop-shadow-[0_8px_16px_rgba(0,0,0,0.8)] pointer-events-none">
+              <div className="absolute -top-10 -left-2 sm:-top-12 sm:-left-6 z-20 w-24 h-24 sm:w-32 sm:h-32 drop-shadow-[0_8px_16px_rgba(0,0,0,0.8)] pointer-events-none">
                 <img
                   src={getLotteryLogo(selectedWinning)}
                   alt={selectedWinning.lottery_name}

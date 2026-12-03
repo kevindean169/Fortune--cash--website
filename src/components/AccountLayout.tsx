@@ -35,23 +35,46 @@ export function AccountLayout() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 md:gap-8">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-6 lg:gap-8">
           
-          {/* Sidebar Navigation — hidden on mobile, shown on lg+ */}
-          <div className="hidden lg:block lg:col-span-1 space-y-6">
+          {/* Mobile Account Quick Menu — shown only on < md */}
+          <div className="flex md:hidden items-center gap-2 overflow-x-auto scrollbar-hide pb-1 min-w-0 w-full">
+            {navItems.map((item) => {
+              const Icon = item.icon
+              return (
+                <NavLink
+                  key={`mobile-${item.path}`}
+                  to={item.path}
+                  className={({ isActive }) =>
+                    `inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap border transition-all shrink-0 ${
+                      isActive
+                        ? 'bg-primary/15 text-primary border-primary/40'
+                        : 'bg-fortune-card text-muted-foreground border-border/60 hover:text-foreground'
+                    }`
+                  }
+                >
+                  <Icon className="size-3.5 shrink-0" />
+                  {item.label}
+                </NavLink>
+              )
+            })}
+          </div>
+
+          {/* Sidebar Navigation — shown on md+ (iPad & Desktop) */}
+          <div className="hidden md:block md:col-span-4 lg:col-span-3 space-y-5 lg:space-y-6">
             
             {/* User Summary Card */}
             <Card className="bg-fortune-card border border-border/60 text-center">
-              <CardContent className="p-6">
-                <div className="w-20 h-20 mx-auto rounded-full bg-primary/10 border border-primary/30 flex items-center justify-center mb-4">
-                  <span className="text-3xl font-black text-primary">{(user?.username || 'U').charAt(0).toUpperCase()}</span>
+              <CardContent className="p-5 lg:p-6">
+                <div className="w-16 h-16 lg:w-20 lg:h-20 mx-auto rounded-full bg-primary/10 border border-primary/30 flex items-center justify-center mb-3 lg:mb-4">
+                  <span className="text-2xl lg:text-3xl font-black text-primary">{(user?.username || 'U').charAt(0).toUpperCase()}</span>
                 </div>
-                <h2 className="font-bold text-lg text-foreground">
+                <h2 className="font-bold text-base lg:text-lg text-foreground truncate">
                   {user?.username || 'Player'}
                 </h2>
-                <div className="pt-4 mt-4 border-t border-border/50">
+                <div className="pt-3 mt-3 lg:pt-4 lg:mt-4 border-t border-border/50">
                   <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider mb-1">Wallet Balance</p>
-                  <p className="font-extrabold text-xl text-green-400">{formatUsd(walletBalance)}</p>
+                  <p className="font-extrabold text-lg lg:text-xl text-green-400">{formatUsd(walletBalance)}</p>
                 </div>
               </CardContent>
             </Card>
@@ -66,7 +89,7 @@ export function AccountLayout() {
                       key={item.path}
                       to={item.path}
                       className={({ isActive }) =>
-                        `w-full flex items-center justify-between p-3 rounded-lg text-sm font-bold transition-all ${
+                        `w-full flex items-center justify-between px-2.5 py-2.5 lg:p-3 rounded-lg text-xs lg:text-sm font-bold transition-all ${
                           isActive 
                             ? 'bg-primary/10 text-primary border border-primary/20' 
                             : 'text-muted-foreground hover:bg-background hover:text-foreground'
@@ -75,19 +98,19 @@ export function AccountLayout() {
                     >
                       {({ isActive }) => (
                         <>
-                          <div className="flex items-center gap-3">
-                            <Icon className="size-4" />
-                            {item.label}
+                          <div className="flex items-center gap-2.5 lg:gap-3 min-w-0">
+                            <Icon className="size-4 shrink-0" />
+                            <span className="truncate">{item.label}</span>
                           </div>
-                          <ChevronRight className={`size-4 transition-transform ${isActive ? 'translate-x-1' : ''}`} />
+                          <ChevronRight className={`size-4 shrink-0 transition-transform ${isActive ? 'translate-x-1' : ''}`} />
                         </>
                       )}
                     </NavLink>
                   )
                 })}
                 <div className="pt-2 mt-2 border-t border-border/50">
-                  <button onClick={() => logout()} className="w-full flex items-center gap-3 p-3 rounded-lg text-sm font-bold text-red-400 hover:bg-red-500/10 transition-colors">
-                    <LogOut className="size-4" />
+                  <button onClick={() => logout()} className="w-full flex items-center gap-2.5 lg:gap-3 px-2.5 py-2.5 lg:p-3 rounded-lg text-xs lg:text-sm font-bold text-red-400 hover:bg-red-500/10 transition-colors">
+                    <LogOut className="size-4 shrink-0" />
                     Sign Out
                   </button>
                 </div>
@@ -96,7 +119,7 @@ export function AccountLayout() {
           </div>
 
           {/* Main Content Area */}
-          <div className="lg:col-span-3">
+          <div className="md:col-span-8 lg:col-span-9 min-w-0">
             <Outlet />
           </div>
         </div>

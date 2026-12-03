@@ -44,9 +44,9 @@ export function DashboardPage() {
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-2">
       {/* Welcome Banner */}
-      <div className="bg-fortune-card border border-l-4 border-l-primary border-border/60 rounded-2xl p-6 sm:p-8 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+      <div className="bg-fortune-card border border-l-4 border-l-primary border-border/60 rounded-2xl p-5 sm:p-6 lg:p-8 flex flex-col sm:flex-row md:flex-col lg:flex-row justify-between items-start sm:items-center md:items-start lg:items-center gap-4">
         <div>
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-foreground">
+          <h2 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-foreground">
             Welcome back, <span className="gold-text">{user?.username || 'Sachin'}!</span>
           </h2>
           <p className="text-muted-foreground text-xs mt-1">
@@ -55,24 +55,24 @@ export function DashboardPage() {
         </div>
         <Button
           onClick={() => navigate('/lotteries')}
-          className="gold-gradient text-fortune-navy font-bold hover:opacity-90 gold-glow"
+          className="gold-gradient text-fortune-navy font-bold hover:opacity-90 gold-glow shrink-0"
         >
           Create New Bet Slip →
         </Button>
       </div>
 
       {/* Stats Grid */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-6">
         {stats.map((stat) => (
           <Card key={stat.label} className="bg-fortune-card border border-border/60 hover:-translate-y-1 transition-all">
-            <CardContent className="p-5 flex flex-col justify-between">
-              <div className="flex justify-between items-start mb-2">
-                <span className="text-muted-foreground text-xs font-semibold leading-tight flex items-center gap-1">
+            <CardContent className="p-3.5 sm:p-5 flex flex-col justify-between">
+              <div className="flex justify-between items-start mb-1.5 sm:mb-2 gap-1">
+                <span className="text-muted-foreground text-[11px] sm:text-xs font-semibold leading-tight flex items-center gap-1">
                   {stat.label}
                 </span>
-                {stat.icon}
+                <span className="shrink-0">{stat.icon}</span>
               </div>
-              <p className={`text-2xl sm:text-3xl font-extrabold mt-2 ${stat.color}`}>{stat.value}</p>
+              <p className={`text-xl sm:text-2xl lg:text-3xl font-extrabold mt-1 sm:mt-2 tabular-nums truncate ${stat.color}`}>{stat.value}</p>
             </CardContent>
           </Card>
         ))}
@@ -80,11 +80,11 @@ export function DashboardPage() {
 
       {/* Quick Actions */}
       <Card className="bg-fortune-card border border-border/60">
-        <CardContent className="p-6">
-          <h3 className="font-bold text-lg text-foreground border-b border-border pb-3 mb-6">
+        <CardContent className="p-4 sm:p-6">
+          <h3 className="font-bold text-base sm:text-lg text-foreground border-b border-border pb-3 mb-4 sm:mb-6">
             Quick Action Links
           </h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4">
             {quickLinks.map((link) => (
               <button
                 key={link.label}
