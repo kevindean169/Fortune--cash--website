@@ -9,7 +9,6 @@ import { useState, useEffect } from 'react'
 interface BetOption {
   name: string
   description: string
-  payout: string
   color: string
 }
 
@@ -24,9 +23,6 @@ interface LotteryInfoData {
   numberRange: { from: number; to: number; label: string }
   howManyNumbers: number | string
   drawFrequency: string
-  drawTimes: string
-  minBet: string
-  maxBet: string
   betOptions: BetOption[]
   howToPlay: { step: string; title: string; desc: string }[]
   winningRules: { rule: string; desc: string; icon: React.ReactNode }[]
@@ -39,41 +35,35 @@ const INFO_MAP: Record<string, LotteryInfoData> = {
     key: 'cashpot',
     name: 'Jamaica Cashpot',
     type: 'Cashpot',
-    tagline: 'Pick one number 01–36 and multiply your bet up to 50×',
+    tagline: 'Pick one number 01–36 and add Mega & Monsta balls for bigger prizes',
     accentColor: '#e0ac2c',
     glowColor: 'rgba(224,172,44,0.25)',
     logoSrc: '/cashpot_logo.png?v=6',
     numberRange: { from: 1, to: 36, label: '01 – 36' },
     howManyNumbers: 1,
     drawFrequency: 'Multiple times daily',
-    drawTimes: '08:30 AM · 10:30 AM · 01:00 PM · 05:00 PM · 08:25 PM',
-    minBet: '$0.25',
-    maxBet: 'Varies by draw (subject to bet limit)',
     betOptions: [
       {
         name: 'Cashpot',
         description: 'Standard bet on your chosen number. Win if it matches the draw.',
-        payout: '30× Stake',
         color: '#e0ac2c',
       },
       {
         name: 'Megaball',
         description: 'Extra side bet added on top of Cashpot. Cannot exceed Cashpot amount.',
-        payout: '36× Stake',
         color: '#e0ac2c',
       },
       {
         name: 'Monstaball',
-        description: 'Ultimate add-on bet. Cannot exceed your Megaball stake.',
-        payout: '50× Stake',
+        description: 'Add-on bet placed after Megaball. Cannot exceed your Megaball or Cashpot stake.',
         color: '#d4a017',
       },
     ],
     howToPlay: [
-      { step: '01', title: 'Choose Your Number', desc: 'Pick any number from 01 to 36. You can type it directly or use the number grid.' },
-      { step: '02', title: 'Select Draw Times', desc: 'Choose one or more draw slots. Your bet applies to every selected draw.' },
+      { step: '01', title: 'Choose Your Number', desc: 'Pick any number from 01 to 36. You can type it directly or select it from the number grid.' },
+      { step: '02', title: 'Select Draw Times', desc: 'Choose one or more upcoming draw slots. Your bet applies to every selected draw.' },
       { step: '03', title: 'Set Bet Amounts', desc: 'Enter your Cashpot stake. Optionally add Megaball and/or Monstaball amounts (each ≤ prior tier).' },
-      { step: '04', title: 'Add to Cart & Pay', desc: 'Review your bet slip, then hit Checkout. Winnings are credited to your wallet instantly.' },
+      { step: '04', title: 'Add to Bet Slip & Place Bets', desc: 'Tap "Add Bet +", review your bet slip, and place your bets. Winnings credit to your wallet once results are confirmed.' },
     ],
     winningRules: [
       {
@@ -83,7 +73,7 @@ const INFO_MAP: Record<string, LotteryInfoData> = {
       },
       {
         rule: 'Megaball Win',
-        desc: 'You placed a Megaball side-bet and the Megaball is drawn (colored ball accompanies the draw).',
+        desc: 'You placed a Megaball side-bet and the Megaball is drawn alongside the regular draw.',
         icon: <Star className="size-5 text-[#e0ac2c]" />,
       },
       {
@@ -102,7 +92,7 @@ const INFO_MAP: Record<string, LotteryInfoData> = {
     faq: [
       { q: 'Can I bet on the same number for all draws?', a: 'Yes! Simply select multiple draw time slots and one number — all slots will carry the same bet.' },
       { q: 'What happens if a draw time passes while I have bets in my cart?', a: 'Passed draw times are automatically removed from your cart and you are alerted. Your remaining bets are unaffected.' },
-      { q: 'Is there a minimum Megaball bet?', a: 'Megaball minimum is $0.25 (same as Cashpot), but cannot exceed your Cashpot stake for that draw.' },
+      { q: 'Are there rules for Megaball and Monstaball bets?', a: 'Yes — you must enter a Cashpot bet before adding Megaball, and a Megaball bet before adding Monstaball. Megaball cannot exceed your Cashpot stake, and Monstaball cannot exceed your Megaball or Cashpot stake for that draw.' },
       { q: 'Are winnings paid instantly?', a: 'Yes, winnings are credited to your Fortune wallet balance the moment results are confirmed.' },
     ],
   },
@@ -111,41 +101,35 @@ const INFO_MAP: Record<string, LotteryInfoData> = {
     key: 'money-time',
     name: 'Money Time',
     type: 'Cashpot Money Time',
-    tagline: 'Fixed daily Cashpot draws — same rules, extra opportunities',
+    tagline: 'Fixed daily Cashpot draws with numbers 0, 00, and 01–36',
     accentColor: '#e0ac2c',
     glowColor: 'rgba(224,172,44,0.25)',
     logoSrc: '/moneytime_logo.png?v=6',
     numberRange: { from: 0, to: 36, label: '0, 00, 01 – 36' },
     howManyNumbers: 1,
     drawFrequency: 'Daily at fixed special time slots',
-    drawTimes: "Check the schedule tab for today's active Money Time draws",
-    minBet: '$0.25',
-    maxBet: 'Varies by draw (subject to bet limit)',
     betOptions: [
       {
         name: 'Cashpot',
-        description: 'Standard Cashpot-style bet on your chosen number.',
-        payout: '30× Stake',
+        description: 'Standard bet on your chosen number (0, 00, or 01–36).',
         color: '#e0ac2c',
       },
       {
         name: 'Megaball',
         description: 'Side bet on the Megaball result. Cannot exceed Cashpot amount.',
-        payout: '36× Stake',
         color: '#e0ac2c',
       },
       {
         name: 'Monstaball',
-        description: 'Premium add-on. Cannot exceed your Megaball stake.',
-        payout: '50× Stake',
+        description: 'Add-on bet placed after Megaball. Cannot exceed your Megaball or Cashpot stake.',
         color: '#d4a017',
       },
     ],
     howToPlay: [
-      { step: '01', title: 'Pick Your Number', desc: 'Choose any number between 01 and 36, plus 0 and 00.' },
-      { step: '02', title: 'Select a Money Time Slot', desc: 'Money Time draws run at special fixed daily slots. Select the upcoming slot(s).' },
-      { step: '03', title: 'Place Your Bets', desc: 'Set your Cashpot amount, then optionally add Megaball and Monstaball.' },
-      { step: '04', title: 'Confirm & Win', desc: 'Checkout securely. If your number is drawn, winnings land in your wallet immediately.' },
+      { step: '01', title: 'Pick Your Number', desc: 'Choose 0, 00, or any number from 01 to 36.' },
+      { step: '02', title: 'Select a Money Time Slot', desc: 'Money Time draws run at dedicated daily slots. Select the upcoming slot(s).' },
+      { step: '03', title: 'Set Bet Amounts', desc: 'Set your Cashpot amount, then optionally add Megaball and Monstaball.' },
+      { step: '04', title: 'Add to Bet Slip & Place Bets', desc: 'Tap "Add Bet +" and place your bets. If your number is drawn, winnings land in your wallet once confirmed.' },
     ],
     winningRules: [
       {
@@ -165,13 +149,13 @@ const INFO_MAP: Record<string, LotteryInfoData> = {
       },
     ],
     tips: [
-      'Money Time follows identical rules to regular Cashpot but with separate, fixed draw times.',
+      'Money Time follows Cashpot betting rules (with numbers 0, 00, and 01–36) at dedicated daily draw times.',
       'Bet limits are per-draw and reset for each new slot.',
-      'Great for players who prefer timed, event-style draws rather than rapid-fire Cashpot rounds.',
-      'Megaball and Monstaball add-ons are available just like in standard Cashpot.',
+      'You must enter a Cashpot bet before adding Megaball, and a Megaball bet before adding Monstaball.',
+      'Check the Prize Structure tab on the game page to view live payout details for the selected draw.',
     ],
     faq: [
-      { q: 'Is Money Time a separate game from Cashpot?', a: 'It uses the same number range and payout structure as Cashpot, but runs at dedicated daily time slots branded as Money Time.' },
+      { q: 'Is Money Time a separate game from Cashpot?', a: 'Yes — Money Time includes numbers 0, 00, and 01–36 and runs on dedicated daily time slots branded as Money Time.' },
       { q: 'Can I play both Cashpot and Money Time simultaneously?', a: 'Yes! They are independent draws. You can have active bets in both at the same time.' },
       { q: 'How do I know when the next Money Time draw is?', a: 'The countdown on the game card shows time to the next draw. You can also see available draw slots on the game page.' },
     ],
@@ -181,29 +165,25 @@ const INFO_MAP: Record<string, LotteryInfoData> = {
     key: 'pick-2-single',
     name: 'LaChica BIGPOT',
     type: 'LaChica BIGPOT',
-    tagline: 'Pick one two-digit number from 00–99 and win big',
+    tagline: 'Pick one two-digit number from 00–99',
     accentColor: '#e0ac2c',
     glowColor: 'rgba(224,172,44,0.25)',
     logoSrc: '/lachica_bigpot.png',
     numberRange: { from: 0, to: 99, label: '00 – 99' },
     howManyNumbers: 1,
     drawFrequency: 'Daily and Weekly',
-    drawTimes: 'Multiple draws — check the game schedule',
-    minBet: '$0.25',
-    maxBet: 'Varies per draw (bet limit applies)',
     betOptions: [
       {
         name: 'LaChica BIGPOT',
         description: 'Choose one two-digit number from 00 to 99. If your number matches the drawn result, you win.',
-        payout: 'Based on bet amount & draw result',
         color: '#e0ac2c',
       },
     ],
     howToPlay: [
-      { step: '01', title: 'Enter Your Two-Digit Number', desc: 'Type any number from 00 to 99. This is your single LaChica BIGPOT bet.' },
+      { step: '01', title: 'Enter Your Two-Digit Number', desc: 'Select or enter any number from 00 to 99. This is your LaChica BIGPOT bet.' },
       { step: '02', title: 'Choose Draw Times', desc: 'Select one or more upcoming draw slots. Your bet applies to each chosen draw.' },
-      { step: '03', title: 'Set Bet Amount', desc: 'Enter your stake amount for the bet.' },
-      { step: '04', title: 'Review & Submit', desc: 'Check your bet slip and confirm. Winnings are credited to your wallet instantly if you win.' },
+      { step: '03', title: 'Set Bet Amount', desc: 'Enter your stake amount or choose from the available draw presets.' },
+      { step: '04', title: 'Add to Bet Slip & Place Bets', desc: 'Review your bet slip and confirm. Winnings are credited to your wallet once results are confirmed.' },
     ],
     winningRules: [
       {
@@ -219,7 +199,7 @@ const INFO_MAP: Record<string, LotteryInfoData> = {
       'Each draw is independent — a missed draw does not affect other selected slots.',
     ],
     faq: [
-      { q: 'What is the difference between LaChica BIGPOT and Pick 2 Double?', a: 'LaChica BIGPOT requires you to select one two-digit number per ticket. Pick 2 Double lets you place bets on two separate numbers on the same ticket.' },
+      { q: 'What is the difference between LaChica BIGPOT and Pick 2 Double?', a: 'LaChica BIGPOT lets you select one two-digit number (00–99) per bet. Pick 2 Double lets you choose two numbers (01–36) together on a single ticket.' },
       { q: 'Does "00" count as a valid number?', a: 'Yes — 00 through 09 are fully valid two-digit entries in LaChica BIGPOT.' },
       { q: 'Are winnings paid instantly?', a: 'Yes, winnings are credited to your Fortune wallet balance the moment results are confirmed.' },
     ],
@@ -229,63 +209,63 @@ const INFO_MAP: Record<string, LotteryInfoData> = {
     key: 'pick-2-double',
     name: 'Pick 2 Double',
     type: 'Pick 2 Double',
-    tagline: 'Bet on two numbers — more ways to win in a single ticket',
+    tagline: 'Pick two numbers from 01–36 for Straight, Reverse, or Single-match wins',
     accentColor: '#e0ac2c',
     glowColor: 'rgba(224,172,44,0.25)',
     logoSrc: '/pick2_double.png?v=6',
     numberRange: { from: 1, to: 36, label: '01 – 36 (two numbers)' },
     howManyNumbers: 2,
     drawFrequency: 'Daily and Weekly',
-    drawTimes: 'Multiple draws — check the game schedule',
-    minBet: '$0.25',
-    maxBet: 'Varies per draw (bet limit applies)',
     betOptions: [
       {
-        name: 'Bet Number 1',
-        description: 'Your first chosen number (01-36). Wins independently if it matches the draw result.',
-        payout: 'Based on bet amount & draw result',
+        name: 'Straight Match',
+        description: 'Your Bet No. 1 and Bet No. 2 (01–36) match both drawn numbers in exact order.',
         color: '#e0ac2c',
       },
       {
-        name: 'Bet Number 2',
-        description: 'Your second chosen number (01-36). Also wins independently if it matches the draw result.',
-        payout: 'Based on bet amount & draw result',
+        name: 'Reverse / Mix Match',
+        description: 'Your two chosen numbers match both drawn numbers in reverse order.',
         color: '#d4a017',
+      },
+      {
+        name: 'Single Digit Match',
+        description: 'Applies when configured on the draw — one of your selected numbers matches the drawn result.',
+        color: '#c79844',
       },
     ],
     howToPlay: [
-      { step: '01', title: 'Enter Bet Number 1', desc: 'Pick your first number from 01 to 36.' },
-      { step: '02', title: 'Enter Bet Number 2', desc: 'Pick a second number for more coverage on the same ticket.' },
-      { step: '03', title: 'Select Draw Times & Stake', desc: 'Choose draw slots and enter your bet amount for each number.' },
-      { step: '04', title: 'Checkout', desc: 'Submit your double-entry ticket. Either number winning pays the corresponding payout.' },
+      { step: '01', title: 'Select Bet No. 1', desc: 'Pick your first number from 01 to 36 using the grid or Quick Pick.' },
+      { step: '02', title: 'Select Bet No. 2', desc: 'Pick your second number from 01 to 36 to pair with Bet No. 1.' },
+      { step: '03', title: 'Select Draw Times & Stake', desc: 'Choose upcoming draw slots and enter your bet amount for the ticket.' },
+      { step: '04', title: 'Add to Bet Slip & Place Bets', desc: 'Tap "Add Bet +" and place your bets. Check the Prize Structure tab on the game page for live match payouts.' },
     ],
     winningRules: [
       {
-        rule: 'Bet No. 1 Matches',
-        desc: 'Your first chosen number exactly matches the drawn result — you win the payout for Bet No. 1.',
+        rule: 'Straight Match',
+        desc: 'Both Bet No. 1 and Bet No. 2 match the drawn winning numbers in exact order.',
         icon: <Trophy className="size-5 text-[#e0ac2c]" />,
       },
       {
-        rule: 'Bet No. 2 Matches',
-        desc: 'Your second chosen number exactly matches the drawn result — you win the payout for Bet No. 2.',
-        icon: <Trophy className="size-5 text-[#d4a017]" />,
+        rule: 'Reverse / Mix Match',
+        desc: 'Both chosen numbers match the drawn winning numbers in reverse order.',
+        icon: <Star className="size-5 text-[#d4a017]" />,
       },
       {
-        rule: 'Both Numbers Win',
-        desc: 'If both your numbers match the result in the same draw, you collect both payouts.',
-        icon: <Star className="size-5 text-[#e0ac2c]" />,
+        rule: 'Single Number Match',
+        desc: 'Where enabled by the draw’s prize structure, matching a single number also qualifies for a payout.',
+        icon: <Target className="size-5 text-[#e0ac2c]" />,
       },
     ],
     tips: [
-      'Choose two numbers with different digit patterns to cover more possible outcomes.',
-      'Each number wins or loses independently — one missing does not affect the other.',
-      'Both numbers can win in the same draw — collecting a double payout.',
-      'Bet limits apply per number per draw slot.',
+      'Both Bet No. 1 and Bet No. 2 must be between 01 and 36.',
+      'Check the Prize Structure tab on the game page to see which match types (Straight, Reverse, Single) apply to that draw.',
+      'Bet limits are checked across both selected numbers for each draw slot.',
+      'You can select multiple draw slots at once to place the same pair across upcoming draws.',
     ],
     faq: [
-      { q: 'Do both numbers need to win for me to collect?', a: 'No — each number is an independent bet. If Bet No. 1 matches, you win that payout regardless of Bet No. 2.' },
-      { q: 'Can I bet the same amount on both numbers?', a: 'Yes. You can set the same or different stake amounts for each number independently.' },
-      { q: 'What if both numbers win in the same draw?', a: 'Both wins are paid out! You collect the payout for each matching number.' },
+      { q: 'What numbers can I pick in Pick 2 Double?', a: 'You select two numbers — Bet No. 1 and Bet No. 2 — each from 01 to 36.' },
+      { q: 'How do Straight and Reverse matches differ?', a: 'Straight matches your numbers in exact drawn order (Bet No. 1 then Bet No. 2). Reverse/Mix matches both numbers in the opposite order.' },
+      { q: 'Where can I see the exact payout for each match type?', a: 'Open any Pick 2 Double draw and tap the Prize Structure tab to view live payout multipliers configured for that draw.' },
     ],
   },
 
@@ -297,47 +277,38 @@ const INFO_MAP: Record<string, LotteryInfoData> = {
     accentColor: '#e0ac2c',
     glowColor: 'rgba(224,172,44,0.25)',
     logoSrc: '/pick3_pick4_logo.png',
-    numberRange: { from: 0, to: 9999, label: '3 or 4 Digits (000–9999)' },
+    numberRange: { from: 0, to: 9999, label: '000–999 (P3) / 0000–9999 (P4)' },
     howManyNumbers: '3 or 4',
     drawFrequency: 'Multiple draws daily',
-    drawTimes: 'Live upcoming slots — 08:30 AM · 10:30 AM · 01:00 PM · 05:00 PM · 08:25 PM',
-    minBet: '$1.00',
-    maxBet: 'Varies by draw (subject to bet limit)',
     betOptions: [
       {
         name: 'Pick 3 Straight',
         description: 'Choose 3 digits (000–999). Win if all digits match the winning draw numbers in exact sequence order.',
-        payout: '500× stake',
         color: '#e0ac2c',
       },
       {
         name: 'Pick 3 Box',
         description: 'Choose 3 digits. Win if the digits match the draw numbers in any order (3-way or 6-way permutation).',
-        payout: '80× – 160× stake',
         color: '#e0ac2c',
       },
       {
         name: 'Pick 4 Straight',
-        description: 'Choose 4 digits (0000–9999). Match all 4 digits in exact order for the top lottery multiplier jackpot.',
-        payout: '5,000× stake',
+        description: 'Choose 4 digits (0000–9999). Match all 4 digits in exact order for the top Straight prize.',
         color: '#e0ac2c',
       },
       {
         name: 'Pick 4 Box',
         description: 'Choose 4 digits. Win if your digits match the drawn numbers in any combination order (up to 24-way).',
-        payout: 'Up to 400× stake',
         color: '#e0ac2c',
       },
       {
-        name: 'Megaball Multiplier',
-        description: 'Side-bet add-on. When the Megaball is drawn alongside your numbers, collect amplified bonus payouts.',
-        payout: 'Multiplier bonus',
+        name: 'Megaball',
+        description: 'Side-bet add-on placed after Straight or Box. Cannot exceed your highest Straight or Box stake.',
         color: '#d4a017',
       },
       {
-        name: 'Monstaball Multiplier',
-        description: 'Super add-on multiplier. Boosts your winnings with high-impact bonus multipliers on qualifying draws.',
-        payout: 'Super multiplier',
+        name: 'Monstaball',
+        description: 'Optional add-on placed after Megaball. Cannot exceed your Megaball stake (or Straight/Box stake).',
         color: '#c79844',
       },
     ],
@@ -345,23 +316,23 @@ const INFO_MAP: Record<string, LotteryInfoData> = {
       { step: '01', title: 'Select Draw Times', desc: 'Choose one or more active upcoming draw slots. Your ticket will be entered into all chosen draws.' },
       { step: '02', title: 'Choose Game Mode', desc: 'Select Pick 3 (3-digit number from 000–999) or Pick 4 (4-digit number from 0000–9999).' },
       { step: '03', title: 'Enter Lucky Number', desc: 'Type your chosen 3-digit or 4-digit number into the Bet No. input.' },
-      { step: '04', title: 'Set Stakes & Add-ons', desc: 'Enter stake amounts for Straight, Box, Megaball, and Monstaball as desired.' },
-      { step: '05', title: 'Add to Cart & Place Bets', desc: 'Tap "Add Bet +" to queue tickets in your bet slip, then tap "Place Bets". Winnings credit automatically to your wallet.' },
+      { step: '04', title: 'Set Stakes & Add-ons', desc: 'Enter Straight or Box stake first, then optionally add Megaball and Monstaball stakes.' },
+      { step: '05', title: 'Add to Bet Slip & Place Bets', desc: 'Tap "Add Bet +" to queue tickets in your bet slip, then tap "Place Bets". Winnings credit automatically to your wallet.' },
     ],
     winningRules: [
       {
         rule: 'Pick 3 Straight Match',
-        desc: 'All 3 digits match the winning draw numbers in exact order (500× your stake).',
+        desc: 'All 3 digits match the winning draw numbers in exact order.',
         icon: <Trophy className="size-5 text-[#e0ac2c]" />,
       },
       {
         rule: 'Pick 3 Box Match',
-        desc: 'All 3 digits match in any order. 3-way (two identical digits) pays 160×; 6-way (unique digits) pays 80×.',
+        desc: 'All 3 digits match in any order (3-way for two identical digits, or 6-way for unique digits).',
         icon: <Target className="size-5 text-[#e0ac2c]" />,
       },
       {
         rule: 'Pick 4 Straight Match',
-        desc: 'All 4 digits match the winning draw numbers in exact sequence for the massive 5,000× top multiplier.',
+        desc: 'All 4 digits match the winning draw numbers in exact sequence for the top Straight prize.',
         icon: <Trophy className="size-5 text-[#e0ac2c]" />,
       },
       {
@@ -371,22 +342,22 @@ const INFO_MAP: Record<string, LotteryInfoData> = {
       },
       {
         rule: 'Megaball & Monstaball Wins',
-        desc: 'Bonus balls drawn alongside winning results trigger extra multiplier cash bonuses on qualifying tickets.',
+        desc: 'Bonus balls drawn alongside winning results trigger extra payouts on qualifying tickets.',
         icon: <Zap className="size-5 text-[#d4a017]" />,
       },
     ],
     tips: [
-      'Straight bets deliver the biggest single-play multipliers: 500× for Pick 3 and 5,000× for Pick 4.',
-      'Box bets cover all permutations of your numbers, giving you many more ways to win.',
+      'Straight bets require an exact digit match and deliver the highest payout multipliers.',
+      'Box bets cover permutations of your digits, giving you more ways to win (note: Box requires at least two different digits).',
+      'Megaball cannot exceed your Straight or Box bet amount, and Monstaball cannot exceed your Megaball bet amount.',
       'You can combine multiple Pick 3 and Pick 4 bets across different draw times in one checkout.',
       'Check remaining bet limits per draw slot before confirming; limits automatically reset for each slot.',
-      'Adding Megaball and Monstaball unlocks special bonus multiplier ball payouts.',
     ],
     faq: [
       { q: 'Can I bet on both Pick 3 and Pick 4 in the same ticket or bet slip?', a: 'Yes! You can add multiple Pick 3 and Pick 4 bets across various draw times and submit them all together.' },
       { q: 'What is the difference between Straight and Box bets?', a: 'Straight requires your numbers to match the winning draw in exact order. Box wins if the drawn digits match your numbers in any permutation order.' },
-      { q: 'How does Box payout differ in Pick 3?', a: 'If your number has two identical digits (e.g., 112), it has 3 possible orders (3-way Box, 160×). If all digits are unique (e.g., 123), it has 6 orders (6-way Box, 80×).' },
-      { q: 'How do Megaball and Monstaball work?', a: 'Megaball and Monstaball are bonus multiplier balls. If that bonus ball is drawn for the draw slot, tickets with active side bets receive extra bonus winnings.' },
+      { q: 'How does Box work with repeated digits?', a: 'If all digits are identical (like 111 or 1111), Box is not available because there is only 1 permutation. Otherwise, Box covers 3-way/6-way combinations in Pick 3 and 4-way/6-way/12-way/24-way combinations in Pick 4.' },
+      { q: 'How do Megaball and Monstaball work?', a: 'You must place a Straight or Box bet before adding Megaball (≤ max of Straight/Box), and a Megaball bet before adding Monstaball (≤ Megaball). If the corresponding ball is drawn, qualifying bets win extra payouts.' },
       { q: 'Are winnings credited to my wallet automatically?', a: 'Yes, as soon as draw results are verified, your winnings are instantly added to your Fortune wallet balance.' },
     ],
   },
@@ -476,11 +447,6 @@ export function LotteryInfoPage() {
       icon: <Clock className="size-4.5" style={{ color: info.accentColor }} />,
       label: 'Draw Frequency',
       value: info.drawFrequency,
-    },
-    {
-      icon: <Trophy className="size-4.5" style={{ color: info.accentColor }} />,
-      label: 'Starting Bet',
-      value: info.minBet,
     },
   ]
 
@@ -633,14 +599,6 @@ export function LotteryInfoPage() {
                       </div>
                       <span className="font-extrabold text-lg text-white uppercase tracking-wide truncate">{opt.name}</span>
                     </div>
-                    {opt.payout && (
-                      <span
-                        className="text-xs sm:text-sm font-black px-3 py-1 rounded-full border whitespace-nowrap shrink-0"
-                        style={{ background: `${opt.color}15`, color: opt.color, borderColor: `${opt.color}40` }}
-                      >
-                        {opt.payout}
-                      </span>
-                    )}
                   </div>
                   <div
                     className="w-10 h-0.5 rounded-full mb-3"
