@@ -27,11 +27,14 @@ export function MyTicketsPage() {
   const { accessToken, walletBalance } = useAuth()
   const [search, setSearch] = useState('')
   const [selectedTicket, setSelectedTicket] = useState<ApiTicketOrder | null>(null)
-  const [tickets, setTickets] = useState<ApiTicketOrder[]>([])
+  const [apiData, setApiData] = useState<ApiTicketOrder[]>([])
   const [page, setPage] = useState(1)
   const [lastPage, setLastPage] = useState(1)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+
+  const ITEMS_PER_PAGE = 10;
+  const API_LIMIT = 500; // Fetch all items to bypass backend ignoring page param
 
   // Filter States
   const [timeFilter, setTimeFilter] = useState('all') // 'all', 'today', 'specific'
@@ -43,11 +46,14 @@ export function MyTicketsPage() {
   }, [search, timeFilter, selectedDate])
 
   useEffect(() => {
-    if (!accessToken) return
+    if (!accessToken) {
+      setLoading(false)
+      return
+    }
 
     let cancelled = false
-    setLoading(true)
     setError(null)
+    setLoading(true)
 
     const delayDebounce = setTimeout(() => {
       const options: any = {}
@@ -61,15 +67,16 @@ export function MyTicketsPage() {
         options.enddate = selectedDate
       }
 
-      fetchTickets(accessToken, page, 10, options)
+      fetchTickets(accessToken, 1, API_LIMIT, options)
         .then((result) => {
           if (cancelled) return
-          setTickets(result.items)
-          setLastPage(Math.max(result.lastPage || 1, 1))
+          setApiData(result.items)
+          setLastPage(Math.max(Math.ceil(result.items.length / ITEMS_PER_PAGE), 1))
         })
         .catch((err: Error) => {
           if (cancelled) return
-          setTickets([])
+          setApiData([])
+          setLastPage(1)
           setError(err.message)
         })
         .finally(() => {
@@ -84,7 +91,10 @@ export function MyTicketsPage() {
       cancelled = true
       clearTimeout(delayDebounce)
     }
-  }, [accessToken, page, search, timeFilter, selectedDate])
+  }, [accessToken, search, timeFilter, selectedDate])
+
+  const startIndex = (page - 1) * ITEMS_PER_PAGE;
+  const tickets = apiData.slice(startIndex, startIndex + ITEMS_PER_PAGE);
 
   const getStatusBadge = (status: string) => {
     switch (status.toLowerCase()) {
@@ -92,6 +102,7 @@ export function MyTicketsPage() {
       case 'purchased':
       case 'unvoid':
       case '0':
+      case 'pending':
         return (
           <Badge className="bg-green-500/10 text-green-400 border border-green-500/20 px-2 py-0.5 rounded-full flex items-center gap-1 w-fit">
             <CheckCircle className="size-3" /> Purchase
@@ -115,15 +126,15 @@ export function MyTicketsPage() {
 
   const getOrderTotalBet = (ticket: ApiTicketOrder) => ticket.games.reduce((sum, game) => sum + game.bet_amount, 0)
   return (
-    <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2">
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-8">
+    <div className="space-y-5 sm:space-y-6 animate-in fade-in slide-in-from-bottom-2">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-4 sm:mb-8">
         <div>
-          <h1 className="text-3xl font-extrabold text-foreground">
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-foreground">
             My <span className="gold-text">Tickets</span>
           </h1>
-          <p className="text-muted-foreground text-sm mt-1">View, search, and verify all your bet slip transactions</p>
+          <p className="text-muted-foreground text-xs sm:text-sm mt-1">View, search, and verify all your bet slip transactions</p>
         </div>
-        <div className="bg-fortune-card border border-border/60 rounded-xl px-5 py-2.5 flex items-center gap-3 shrink-0 justify-center">
+        <div className="bg-fortune-card border border-border/60 rounded-xl px-4 sm:px-5 py-2.5 flex items-center justify-between lg:justify-center gap-3 shrink-0">
           <span className="text-muted-foreground text-xs uppercase font-medium">Betting Wallet:</span>
           <span className="text-green-400 font-extrabold text-lg">
             {formatUsd(walletBalance)}
@@ -132,8 +143,8 @@ export function MyTicketsPage() {
       </div>
 
       {/* Filter Bar */}
-      <div className="flex flex-col lg:flex-row gap-4 items-stretch lg:items-center justify-between mb-6 bg-fortune-card border border-border/60 p-4 rounded-xl">
-        <div className="relative flex-1 max-w-md">
+      <div className="flex flex-col lg:flex-row gap-3 sm:gap-4 items-stretch lg:items-center justify-between mb-6 bg-fortune-card border border-border/60 p-3.5 sm:p-4 rounded-xl">
+        <div className="relative flex-1 lg:max-w-md">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground size-4" />
           <input
             type="text"
@@ -144,7 +155,7 @@ export function MyTicketsPage() {
           />
         </div>
 
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3">
           {/* Quick Filters */}
           <div className="flex bg-background border border-border rounded-xl p-1">
             <button
@@ -152,7 +163,7 @@ export function MyTicketsPage() {
                 setTimeFilter('all')
                 setSelectedDate('')
               }}
-              className={`px-4 py-2 text-xs font-bold rounded-lg uppercase tracking-wider transition-all cursor-pointer ${
+              className={`flex-1 sm:flex-initial px-3 sm:px-4 py-2 text-xs font-bold rounded-lg uppercase tracking-wider whitespace-nowrap transition-all cursor-pointer ${
                 timeFilter === 'all'
                   ? 'bg-primary text-primary-foreground shadow-md'
                   : 'text-muted-foreground hover:text-foreground'
@@ -165,7 +176,7 @@ export function MyTicketsPage() {
                 setTimeFilter('today')
                 setSelectedDate('')
               }}
-              className={`px-4 py-2 text-xs font-bold rounded-lg uppercase tracking-wider transition-all cursor-pointer ${
+              className={`flex-1 sm:flex-initial px-3 sm:px-4 py-2 text-xs font-bold rounded-lg uppercase tracking-wider whitespace-nowrap transition-all cursor-pointer ${
                 timeFilter === 'today'
                   ? 'bg-primary text-primary-foreground shadow-md'
                   : 'text-muted-foreground hover:text-foreground'
@@ -176,8 +187,8 @@ export function MyTicketsPage() {
           </div>
 
           {/* Specific Date Picker */}
-          <div className="relative flex items-center bg-background border border-border rounded-xl px-3 py-1">
-            <Calendar className="text-muted-foreground size-4 mr-2" />
+          <div className="relative flex items-center bg-background border border-border rounded-xl px-3 py-2 sm:py-1">
+            <Calendar className="text-muted-foreground size-4 mr-2 shrink-0" />
             <input
               type="date"
               value={selectedDate}
@@ -189,7 +200,7 @@ export function MyTicketsPage() {
                   setTimeFilter('all')
                 }
               }}
-              className="bg-transparent border-0 text-xs text-foreground focus:outline-none cursor-pointer [color-scheme:dark]"
+              className="w-full sm:w-auto bg-transparent border-0 text-xs text-foreground focus:outline-none cursor-pointer [color-scheme:dark]"
             />
           </div>
         </div>
@@ -219,8 +230,8 @@ export function MyTicketsPage() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {tickets.map((ticket) => (
-                    <TableRow key={ticket.order_no} className="border-b border-border/20 hover:bg-muted/10 transition-colors">
+                  {tickets.map((ticket, index) => (
+                    <TableRow key={`${ticket.order_no}-${ticket.card_id || index}-${ticket.draw_date || ''}-${ticket.draw_time || ''}`} className="border-b border-border/20 hover:bg-muted/10 transition-colors">
                       <TableCell onClick={() => setSelectedTicket(ticket)} className="p-4 font-bold text-sm text-primary cursor-pointer hover:underline">
                         #{ticket.order_no}
                       </TableCell>
@@ -257,8 +268,8 @@ export function MyTicketsPage() {
             </div>
 
             <div className="md:hidden flex flex-col divide-y divide-border/20">
-              {tickets.map((ticket) => (
-                <div key={ticket.order_no} className="p-4 space-y-3 hover:bg-muted/5 active:bg-muted/10 transition-colors cursor-pointer" onClick={() => setSelectedTicket(ticket)}>
+              {tickets.map((ticket, index) => (
+                <div key={`${ticket.order_no}-${ticket.card_id || index}-${ticket.draw_date || ''}-${ticket.draw_time || ''}`} className="p-4 space-y-3 hover:bg-muted/5 active:bg-muted/10 transition-colors cursor-pointer" onClick={() => setSelectedTicket(ticket)}>
                   <div className="flex justify-between items-start gap-2">
                     <div>
                       <span className="font-bold text-sm text-primary">#{ticket.order_no}</span>
@@ -299,7 +310,7 @@ export function MyTicketsPage() {
       </div>
 
       <Dialog open={selectedTicket !== null} onOpenChange={(open) => !open && setSelectedTicket(null)}>
-        <DialogContent className="bg-fortune-card border border-primary/30 text-zinc-200 max-w-md shadow-2xl p-0 overflow-hidden">
+        <DialogContent className="bg-fortune-card border border-primary/30 text-zinc-200 w-[calc(100%-2rem)] max-w-md rounded-2xl shadow-2xl p-0 overflow-hidden">
           {selectedTicket && (
             <div>
               <div className="relative p-3 border-b border-border/20 bg-gradient-to-r from-primary/5 via-transparent to-transparent">

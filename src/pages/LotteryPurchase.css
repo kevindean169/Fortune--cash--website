@@ -29,14 +29,14 @@
   border-radius: 8px !important;
   color: #ffffff !important;
   font-weight: 900 !important;
-  height: 42px !important;
-  font-size: 16px !important;
+  height: 36px !important;
+  font-size: 13px !important;
   letter-spacing: 0.05em !important;
   display: flex;
   align-items: center;
   justify-content: center;
   text-transform: uppercase !important;
-  box-shadow: 
+  box-shadow:
     inset 2px 2px 5px rgba(255, 255, 255, 0.4),
     inset -2px -2px 4px rgba(0, 0, 0, 0.2),
     0 4px 8px rgba(0, 0, 0, 0.3) !important;
@@ -69,8 +69,9 @@
   font-weight: 900 !important;
   border-radius: 8px !important;
   text-transform: uppercase !important;
-  font-size: 16px !important;
-  padding: 8px 0 !important;
+  font-size: 11px !important;
+  padding-top: 4px !important;
+  padding-bottom: 4px !important;
   /* Force consistent height */
   box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.3) !important;
 }
@@ -82,8 +83,9 @@
   font-weight: 900 !important;
   border-radius: 8px !important;
   text-transform: uppercase !important;
-  font-size: 16px !important;
-  padding: 8px 0 !important;
+  font-size: 11px !important;
+  padding-top: 4px !important;
+  padding-bottom: 4px !important;
   /* Force consistent height */
   cursor: not-allowed !important;
 }
@@ -92,14 +94,20 @@
   background: linear-gradient(to bottom, #FFEA00, #FFD700) !important;
 }
 
+/* Custom override for Pick 2 page amount buttons to keep them very short */
+.pick-2-amount-btn {
+  padding-top: 4px !important;
+  padding-bottom: 4px !important;
+}
+
 /* Total Bets View Black/Gold Button */
 .total-bets-btn-black {
   background: #000000 !important;
   border: 2px solid #FFC107 !important;
   color: #FFC107 !important;
   font-weight: 900 !important;
-  height: 54px !important;
-  font-size: 16px !important;
+  height: 36px !important;
+  font-size: 13px !important;
   border-radius: 10px !important;
   display: flex;
   align-items: center;
@@ -116,17 +124,17 @@
   color: #FFC107 !important;
   font-weight: 900 !important;
   text-transform: uppercase !important;
-  font-size: 16px !important;
-  letter-spacing: 0.5px !important;
+  font-size: 11px !important;
+  letter-spacing: 0.3px !important;
 }
 
 .lottery-heading-white {
   color: #ffffff !important;
   font-weight: 900 !important;
   text-transform: uppercase !important;
-  font-size: 16px !important;
-  line-height: 1.1 !important;
-  letter-spacing: 0.5px !important;
+  font-size: 11px !important;
+  line-height: 1.15 !important;
+  letter-spacing: 0.3px !important;
 }
 
 /* Draw Time buttons */
@@ -151,9 +159,10 @@
   color: #FFC107 !important;
   border: 1.5px solid #FFC107 !important;
   font-weight: 900 !important;
-  font-size: 22px !important;
+  font-size: 13px !important;
   background: transparent !important;
   border-radius: 8px !important;
+  padding: 4px 8px !important;
 }
 
 /* Clear Data Button */
@@ -163,6 +172,11 @@
   color: #888888 !important;
   font-weight: 900 !important;
   text-transform: uppercase !important;
+  height: 36px !important;
+  font-size: 11px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
 }
 
 /* Inputs */
@@ -171,11 +185,25 @@
   border: 1px solid #333333 !important;
   color: #ffffff !important;
   border-radius: 8px !important;
-  font-size: 18px !important;
+  font-size: 13px !important;
   font-weight: 900 !important;
 }
 
 .lottery-amount-input:focus {
   border-color: #FFC107 !important;
   outline: none !important;
+}
+
+/* How to play content formatting */
+.how-to-play-content {
+  color: #a1a1aa !important;
+  font-size: 1rem !important;
+  line-height: 1.625 !important;
+}
+
+.how-to-play-content p {
+  color: #a1a1aa !important;
+  font-size: 1rem !important;
+  line-height: 1.625 !important;
+  margin-bottom: 0.75rem !important;
 }

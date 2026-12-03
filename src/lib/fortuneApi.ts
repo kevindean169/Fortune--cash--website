@@ -1,6 +1,7 @@
-const API_BASE_URL = (import.meta.env.VITE_API_URL || 'https://staging.fortunescash.com').replace(/\/$/, '')
-const AUTH_API_BASE_URL = (import.meta.env.VITE_AUTH_API_URL || 'http://node.rglabs.net:3603/api/v1').replace(/\/$/, '')
-const APP_KEY = import.meta.env.VITE_AUTH_API_KEY || 'c326d53a97bc32972cc7de9d4f03d27845efc9a81d8f1e7af347f3da42cbd52e'
+import { getAdmin1BaseUrl } from '@/lib/apiConfig'
+
+const AUTH_API_BASE_URL = (import.meta.env.VITE_AUTH_API_URL || 'https://api.moneytimeja.com/api/v1').replace(/\/$/, '')
+const APP_KEY = import.meta.env.VITE_AUTH_API_KEY || '3f8a178ff8b15c4255dfa95cc85b41b29ff5fec509f8f56ce5bb1529ea8ab794'
 
 export interface ApiListResult<T> {
   items: T[]
@@ -109,6 +110,12 @@ export interface ContactContent {
   phone: string
   email: string
   mobile_community?: string
+  join_mobile_community_link?: string
+}
+
+export interface TermsContent {
+  title: string
+  content: string
 }
 
 export interface FaqItem {
@@ -185,12 +192,12 @@ function pickOptionalNumber(source: unknown, keys: string[]): number | undefined
 function parseJamaicaDate(value: string): Date {
   if (!value) return new Date(NaN)
   let cleaned = value.trim()
-  
+
   // If it already has Z, GMT, or an explicit timezone offset, parse it as-is
   if (cleaned.endsWith('Z') || /[\+\-]\d{2}:?\d{2}$/.test(cleaned) || cleaned.includes('GMT')) {
     return new Date(cleaned)
   }
-  
+
   // Try to parse using native Date parser
   const tempDate = new Date(cleaned)
   if (!isNaN(tempDate.getTime())) {
@@ -201,12 +208,12 @@ function parseJamaicaDate(value: string): Date {
     const hours = tempDate.getHours()
     const minutes = tempDate.getMinutes()
     const seconds = tempDate.getSeconds()
-    
+
     const pad = (n: number) => String(n).padStart(2, '0')
     const isoStr = `${year}-${pad(month + 1)}-${pad(date)}T${pad(hours)}:${pad(minutes)}:${pad(seconds)}-05:00`
     return new Date(isoStr)
   }
-  
+
   if (cleaned.includes(' ')) {
     cleaned = cleaned.replace(' ', 'T')
   }
@@ -261,10 +268,10 @@ function parseAndFormatDrawDatetime(rawDate: string, rawTime: string) {
     let timeStr = rawTime.trim()
     let isPM = timeStr.toUpperCase().includes('PM')
     let isAM = timeStr.toUpperCase().includes('AM')
-    
+
     timeStr = timeStr.replace(/[ap]m/i, '').trim()
     const parts = timeStr.split(':')
-    
+
     let hours = parseInt(parts[0] || '0', 10)
     let mins = parseInt(parts[1] || '0', 10)
     let secs = parseInt(parts[2] || '0', 10)
@@ -298,7 +305,7 @@ function normalizeTicketStatus(status: string): string {
   const normalized = status.toLowerCase().trim()
 
   if (normalized === '1' || normalized === 'void') return 'void'
-  if (normalized === '0' || normalized === 'unvoid' || normalized === 'purchase' || normalized === 'purchased') return 'purchase'
+  if (normalized === '0' || normalized === 'unvoid' || normalized === 'purchase' || normalized === 'purchased' || normalized === 'pending') return 'purchase'
 
   return normalized || 'purchase'
 }
@@ -308,7 +315,8 @@ function authHeaders(token?: string): HeadersInit {
 }
 
 async function request(endpoint: string, token?: string): Promise<unknown> {
-  const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+  const baseUrl = getAdmin1BaseUrl()
+  const response = await fetch(`${baseUrl}${endpoint}`, {
     headers: {
       Accept: 'application/json',
       ...authHeaders(token),
@@ -346,7 +354,7 @@ function listMeta(body: unknown): Omit<ApiListResult<never>, 'items'> {
   const data = getRecord(body, 'data')
   const meta = getRecord(body, 'meta')
   const pagination = getRecord(body, 'pagination')
-  
+
   // Try to find the pagination data in various common locations
   const source = getRecord(data, 'data') || meta || pagination || data || (isRecord(body) ? body : undefined)
 
@@ -376,7 +384,57 @@ function mapTicket(raw: unknown): ApiTicketOrder {
   const lottery = getRecord(raw, 'lottery')
   const customer = getRecord(raw, 'customer') || getRecord(raw, 'user')
   const games = getArray(raw, ['games', 'bets', 'tickets', 'details', 'ticket_details']).map(mapGame)
-  const orderNo = pickString(raw, ['order_no', 'order_id', 'id', 'ticket_id'], '-')
+  const rawOrderNo = pickString(raw, ['order_no', 'order_id', 'id', 'ticket_id'], '-')
+  const rawLotteryType = pickString(raw, ['lottery_type', 'type'], pickString(lottery, ['type'], ''))
+  const rawLotteryName = pickString(raw, ['lottery_name', 'lottery'], pickString(lottery, ['name', 'title'], 'Lottery'))
+
+  // Format virtual prefix: PP- for Pick 3/4 & LaChica BIGPOT, CP- for Cashpot / Pick 2
+  let orderNo = rawOrderNo
+  const isLachica =
+    rawLotteryType.toLowerCase().includes('lachica') ||
+    rawLotteryType.toLowerCase().includes('bigpot') ||
+    rawLotteryType.toLowerCase().includes('pick 3') ||
+    rawLotteryType.toLowerCase().includes('pick 4') ||
+    rawLotteryType.toLowerCase().includes('pick-lottery') ||
+    rawLotteryName.toLowerCase().includes('lachica') ||
+    rawLotteryName.toLowerCase().includes('bigpot') ||
+    rawLotteryName.toLowerCase().includes('pick 3') ||
+    rawLotteryName.toLowerCase().includes('pick 4') ||
+    rawLotteryName.toLowerCase().includes('pick three') ||
+    rawLotteryName.toLowerCase().includes('pick four')
+
+  if (orderNo && orderNo !== '-') {
+    if (isLachica) {
+      if (!orderNo.startsWith('PP-')) {
+        orderNo = `PP-${orderNo.replace(/^(CP-|LP-|PP-)/i, '')}`
+      }
+    } else {
+      if (!orderNo.startsWith('CP-') && !orderNo.startsWith('PP-') && !orderNo.startsWith('LP-')) {
+        orderNo = `CP-${orderNo}`
+      }
+    }
+  }
+
+  // Display name normalization (Frontend rename):
+  // Admin 2 (previously LaChica BIGPOT / Pick 3 / Pick 4) -> 'Pick 3 & Pick 4'
+  // Admin 1 Pick 2 Single -> 'LaChica BIGPOT'
+  let displayLotteryName = rawLotteryName
+  let displayLotteryType = rawLotteryType
+  if (isLachica) {
+    if (displayLotteryType.toLowerCase().includes('lachica') || displayLotteryType.toLowerCase().includes('bigpot')) {
+      displayLotteryType = 'Pick 3 & Pick 4'
+    }
+    if (displayLotteryName.toLowerCase().includes('lachica') || displayLotteryName.toLowerCase().includes('bigpot')) {
+      displayLotteryName = 'Pick 3 & Pick 4'
+    }
+  } else {
+    if (displayLotteryType.toLowerCase().includes('single')) {
+      displayLotteryType = 'LaChica BIGPOT'
+    }
+    if (displayLotteryName.toLowerCase().includes('single')) {
+      displayLotteryName = 'LaChica BIGPOT'
+    }
+  }
   const fallbackGames = games.length > 0 ? games : [{
     ticket_number: pickString(raw, ['ticket_number', 'number', 'bet', 'lucky_no'], '-'),
     game_name: pickString(raw, ['game_name', 'lottery_name', 'lottery'], pickString(lottery, ['name', 'title'], 'Ticket')),
@@ -388,10 +446,10 @@ function mapTicket(raw: unknown): ApiTicketOrder {
 
   const rawDrawDate = pickString(raw, ['draw_date', 'drawDate'], '')
   const rawDrawTime = pickString(raw, ['draw_time', 'drawTime'], '')
-  
+
   let drawDateVal = '-'
   let drawTimeVal = '-'
-  
+
   if (rawDrawDate) {
     const parsedDraw = parseAndFormatDrawDatetime(rawDrawDate, rawDrawTime)
     drawDateVal = parsedDraw.date
@@ -404,8 +462,8 @@ function mapTicket(raw: unknown): ApiTicketOrder {
     card_id: pickString(raw, ['card_id', 'card_no'], ''),
     transaction_id: pickString(raw, ['transaction_id', 'txn_id', 'receipt_id'], orderNo),
     status: normalizeTicketStatus(pickString(raw, ['status'], '0')),
-    lottery_name: pickString(raw, ['lottery_name', 'lottery'], pickString(lottery, ['name', 'title'], 'Lottery')),
-    lottery_type: pickString(raw, ['lottery_type', 'type'], pickString(lottery, ['type'], '')),
+    lottery_name: displayLotteryName,
+    lottery_type: displayLotteryType,
     customer_name: pickString(raw, ['customer_name', 'name'], pickString(customer, ['name', 'username'], '-')),
     customer_contact: pickString(raw, ['customer_contact', 'phone', 'mobile'], pickString(customer, ['phone', 'mobile'], '')),
     created_at: normalizeDate(pickString(raw, ['created_at', 'createdAt', 'purchased_on', 'date'], '')),
@@ -503,7 +561,15 @@ function normalizeResultNumbers(type: string, directNumber: string, winningNumbe
 
 function mapResult(raw: unknown): ApiDrawResult {
   const type = pickString(raw, ['type_key', 'type', 'lottery_type', 'game_type'], '')
-  const lotteryName = pickString(raw, ['lottery_name', 'name', 'game_name', 'lottery'], type || 'Result')
+  const rawLotteryName = pickString(raw, ['lottery_name', 'name', 'game_name', 'lottery'], type || 'Result')
+  const isPick2Single =
+    rawLotteryName === 'Pick 2 Single' ||
+    rawLotteryName.toLowerCase().includes('pick 2 single') ||
+    rawLotteryName.toLowerCase().includes('pick-2-single') ||
+    rawLotteryName.toLowerCase().includes('pick2single') ||
+    type === 'pick2-single' ||
+    type === 'Pick 2 Single'
+  const lotteryName = isPick2Single ? 'LaChica BIGPOT' : rawLotteryName
   const directNumber = pickString(raw, ['number', 'cashpot_no', 'winning_number', 'result', 'bet_no'], '')
   const winningNumbers = getArray(raw, ['winning_numbers', 'numbers', 'result_numbers'])
     .map((item) => (typeof item === 'string' || typeof item === 'number' ? String(item) : ''))
@@ -513,6 +579,17 @@ function mapResult(raw: unknown): ApiDrawResult {
   const rawDrawTime = pickString(raw, ['utc_draw_time', 'draw_at', 'created_at', 'date'], '')
   const fallbackDrawTime = pickString(raw, ['draw_datetime', 'draw_time_human', 'draw_date'], '')
   const drawAt = rawDrawTime ? normalizeDate(rawDrawTime) : fallbackDrawTime
+  const rawGameLabel = pickString(raw, ['game_label'], '')
+  const isCashpotOrMoneyTime =
+    type === 'Cashpot' ||
+    type === 'Cashpot Money Time' ||
+    type === 'cashpot' ||
+    type === 'money-time' ||
+    rawLotteryName.toLowerCase().includes('cashpot') ||
+    rawLotteryName.toLowerCase().includes('money time')
+  const gameLabel = (rawGameLabel === 'Single' || isPick2Single || isCashpotOrMoneyTime)
+    ? ''
+    : (rawGameLabel || (type === 'pick2-double' || type === 'Pick 2 Double' ? 'Double' : ''))
 
   return {
     id: pickString(raw, ['id', 'draw_no', 'draw_number'], `${lotteryName}-${drawAt}-${number}`),
@@ -520,7 +597,7 @@ function mapResult(raw: unknown): ApiDrawResult {
     lottery_name: lotteryName,
     draw_no: pickString(raw, ['draw_no', 'draw_number', 'drawNo'], ''),
     draw_time: drawAt || '-',
-    game_label: pickString(raw, ['game_label'], normalizedNumbers.length > 1 ? 'Double' : 'Single'),
+    game_label: gameLabel,
     number,
     numbers: normalizedNumbers,
     megaball: pickString(raw, ['megaball', 'mega_ball'], ''),
@@ -554,14 +631,66 @@ function mapWinning(raw: unknown): ApiWinningOrder {
   const calculatedTotalBet = games.reduce((sum, g) => sum + g.bet_amount, 0)
   const finalTotalBet = rawTotalBet > 0 ? rawTotalBet : calculatedTotalBet
 
+  const rawOrderNo = pickString(raw, ['order_no', 'order_id', 'id', 'ticket_id'], '-')
+  const rawLotteryName = pickString(raw, ['lottery_name', 'lottery', 'name'], 'Lottery')
+  const rawLotteryType = pickString(raw, ['lottery_type', 'type'], '')
+
+  // Format virtual prefix: PP- for Pick 3/4 & LaChica BIGPOT, CP- for Cashpot / Pick 2
+  let orderNo = rawOrderNo
+  const isLachica =
+    rawLotteryType.toLowerCase().includes('lachica') ||
+    rawLotteryType.toLowerCase().includes('bigpot') ||
+    rawLotteryType.toLowerCase().includes('pick 3') ||
+    rawLotteryType.toLowerCase().includes('pick 4') ||
+    rawLotteryType.toLowerCase().includes('pick-lottery') ||
+    rawLotteryName.toLowerCase().includes('lachica') ||
+    rawLotteryName.toLowerCase().includes('bigpot') ||
+    rawLotteryName.toLowerCase().includes('pick 3') ||
+    rawLotteryName.toLowerCase().includes('pick 4') ||
+    rawLotteryName.toLowerCase().includes('pick three') ||
+    rawLotteryName.toLowerCase().includes('pick four')
+
+  if (orderNo && orderNo !== '-') {
+    if (isLachica) {
+      if (!orderNo.startsWith('PP-')) {
+        orderNo = `PP-${orderNo.replace(/^(CP-|LP-|PP-)/i, '')}`
+      }
+    } else {
+      if (!orderNo.startsWith('CP-') && !orderNo.startsWith('PP-') && !orderNo.startsWith('LP-')) {
+        orderNo = `CP-${orderNo}`
+      }
+    }
+  }
+
+  // Display name normalization (Frontend rename):
+  // Admin 2 (previously LaChica BIGPOT / Pick 3 / Pick 4) -> 'Pick 3 & Pick 4'
+  // Admin 1 Pick 2 Single -> 'LaChica BIGPOT'
+  let displayLotteryName = rawLotteryName
+  let displayLotteryType = rawLotteryType
+  if (isLachica) {
+    if (displayLotteryType.toLowerCase().includes('lachica') || displayLotteryType.toLowerCase().includes('bigpot')) {
+      displayLotteryType = 'Pick 3 & Pick 4'
+    }
+    if (displayLotteryName.toLowerCase().includes('lachica') || displayLotteryName.toLowerCase().includes('bigpot')) {
+      displayLotteryName = 'Pick 3 & Pick 4'
+    }
+  } else {
+    if (displayLotteryType.toLowerCase().includes('single')) {
+      displayLotteryType = 'LaChica BIGPOT'
+    }
+    if (displayLotteryName.toLowerCase().includes('single')) {
+      displayLotteryName = 'LaChica BIGPOT'
+    }
+  }
+
   return {
     lottery_id: pickNumber(raw, ['lottery_id'], 0),
-    order_no: pickString(raw, ['order_no', 'order_id', 'id', 'ticket_id'], '-'),
+    order_no: orderNo,
     card_id: pickString(raw, ['card_id', 'card_no'], ''),
     status: pickString(raw, ['status', 'payment_status'], 'paid'),
     paid_by: pickString(raw, ['paid_by', 'paid_via', 'payout_by'], ''),
     agent_name: pickString(raw, ['agent_name', 'agent'], ''),
-    lottery_name: pickString(raw, ['lottery_name', 'lottery', 'name'], 'Lottery'),
+    lottery_name: displayLotteryName,
     customer_name: pickString(raw, ['customer_name', 'name'], pickString(customer, ['name', 'username'], '-')),
     customer_contact: pickString(raw, ['customer_contact', 'phone', 'mobile'], pickString(customer, ['phone', 'mobile'], '')),
     created_at: normalizeDate(pickString(raw, ['created_at', 'createdAt', 'date'], '')),
@@ -600,7 +729,7 @@ export async function fetchTickets(
   let url = `/api/customer/tickets?per_page=${perPage}&page=${page}`
   const tz = options?.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone
   url += `&timezone=${encodeURIComponent(tz)}`
-  
+
   if (options) {
     if (options.search) url += `&search=${encodeURIComponent(options.search)}`
     if (options.startdate) url += `&startdate=${encodeURIComponent(options.startdate)}`
@@ -709,6 +838,7 @@ export async function fetchContactUs(): Promise<ContactContent> {
     phone: pickString(data, ['phone'], ''),
     email: pickString(data, ['email'], ''),
     mobile_community: pickString(data, ['mobile_community'], ''),
+    join_mobile_community_link: pickString(data, ['join_mobile_community_link'], ''),
   }
 }
 
@@ -722,5 +852,14 @@ export async function fetchFaq(): Promise<{ image?: string; questions: FaqItem[]
   return {
     image: pickString(data, ['image'], ''),
     questions,
+  }
+}
+
+export async function fetchTermsConditions(): Promise<TermsContent> {
+  const data = unwrapContent(await request('/api/termsConditions'))
+
+  return {
+    title: pickString(data, ['title'], 'Terms and Conditions'),
+    content: pickString(data, ['content'], ''),
   }
 }

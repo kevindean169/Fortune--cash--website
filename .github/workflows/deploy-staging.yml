@@ -1,0 +1,29 @@
+name: Deploy to Staging Server
+
+on:
+  push:
+    branches:
+      - staging
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Deploy via SSH
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.SSH_STAGING_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          script: |
+            export NVM_DIR="$HOME/.nvm"
+            [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
+            cd /home/ubuntu/www/fortune-new-client
+            git pull origin staging
+            npm ci
+            npm run build
+            sudo rm -rf /var/www/fortune-new-client/*
+            sudo cp -r dist/* /var/www/fortune-new-client/
+            sudo chown -R www-data:www-data /var/www/fortune-new-client
+            echo "Deployment complete!"

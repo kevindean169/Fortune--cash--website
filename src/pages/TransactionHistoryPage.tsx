@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/context/AuthContext'
@@ -8,41 +8,18 @@ import { Search, Calendar } from 'lucide-react'
 
 export function TransactionHistoryPage() {
   const { accessToken } = useAuth()
-  const [transactions, setTransactions] = useState<ApiTransaction[]>([])
+  const [apiData, setApiData] = useState<ApiTransaction[]>([])
   const [page, setPage] = useState(1)
   const [lastPage, setLastPage] = useState(1)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
+  const ITEMS_PER_PAGE = 10;
+
   // Filter States
   const [searchQuery, setSearchQuery] = useState('')
   const [timeFilter, setTimeFilter] = useState('all') // 'all', 'today', 'specific'
   const [selectedDate, setSelectedDate] = useState('')
-
-  const filteredTransactions = useMemo(() => {
-    return transactions.filter((tx) => {
-      // 1. Search Query filter
-      if (searchQuery.trim() !== '') {
-        const query = searchQuery.toLowerCase().trim()
-        const idMatches = tx.id.toLowerCase().includes(query)
-        const typeMatches = tx.type.toLowerCase().includes(query)
-        const detailsMatches = tx.details.toLowerCase().includes(query)
-        if (!idMatches && !typeMatches && !detailsMatches) {
-          return false
-        }
-      }
-
-      // 2. Date filter
-      if (timeFilter === 'today') {
-        const todayStr = new Date().toLocaleDateString('en-CA')
-        return tx.localDate === todayStr
-      } else if (timeFilter === 'specific' && selectedDate) {
-        return tx.localDate === selectedDate
-      }
-
-      return true
-    })
-  }, [transactions, searchQuery, timeFilter, selectedDate])
 
   // Reset page to 1 when filters change
   useEffect(() => {
@@ -50,11 +27,14 @@ export function TransactionHistoryPage() {
   }, [searchQuery, timeFilter, selectedDate])
 
   useEffect(() => {
-    if (!accessToken) return
+    if (!accessToken) {
+      setLoading(false)
+      return
+    }
 
     let cancelled = false
-    setLoading(true)
     setError(null)
+    setLoading(true)
 
     const delayDebounce = setTimeout(() => {
       const options: any = {}
@@ -63,20 +43,23 @@ export function TransactionHistoryPage() {
       }
       if (timeFilter === 'today') {
         options.filter = 'today'
+        const todayStr = new Date().toLocaleDateString('en-CA')
+        options.startdate = todayStr
+        options.enddate = todayStr
       } else if (timeFilter === 'specific' && selectedDate) {
         options.startdate = selectedDate
         options.enddate = selectedDate
       }
 
-      fetchTransactions(accessToken, page, 10, options)
+      fetchTransactions(accessToken, page, ITEMS_PER_PAGE, options)
         .then((result) => {
           if (cancelled) return
-          setTransactions(result.items)
-          setLastPage(Math.max(result.lastPage || 1, 1))
+          setApiData(result.items)
+          setLastPage(Math.max(result.lastPage, 1))
         })
         .catch((err: Error) => {
           if (cancelled) return
-          setTransactions([])
+          setApiData([])
           setError(err.message)
         })
         .finally(() => {
@@ -102,19 +85,19 @@ export function TransactionHistoryPage() {
   }
 
   return (
-    <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+    <div className="space-y-5 sm:space-y-6 animate-in fade-in slide-in-from-bottom-2">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4 sm:mb-8">
         <div>
-          <h1 className="text-3xl font-extrabold text-foreground">
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-foreground">
             Wallet <span className="gold-text">Transactions</span>
           </h1>
-          <p className="text-muted-foreground text-sm mt-1">Track deposit funding, payouts, and ticket purchase audits</p>
+          <p className="text-muted-foreground text-xs sm:text-sm mt-1">Track deposit funding, payouts, and ticket purchase audits</p>
         </div>
       </div>
 
       {/* Filter Bar */}
-      <div className="flex flex-col lg:flex-row gap-4 items-stretch lg:items-center justify-between mb-6 bg-fortune-card border border-border/60 p-4 rounded-xl">
-        <div className="relative flex-1 max-w-md">
+      <div className="flex flex-col lg:flex-row gap-3 sm:gap-4 items-stretch lg:items-center justify-between mb-6 bg-fortune-card border border-border/60 p-3.5 sm:p-4 rounded-xl">
+        <div className="relative flex-1 lg:max-w-md">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground size-4" />
           <input
             type="text"
@@ -124,8 +107,8 @@ export function TransactionHistoryPage() {
             className="w-full bg-background border border-border rounded-xl pl-9 pr-4 py-2.5 text-xs text-foreground focus:outline-none focus:border-primary"
           />
         </div>
-        
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3">
           {/* Quick Filters */}
           <div className="flex bg-background border border-border rounded-xl p-1">
             <button
@@ -133,11 +116,10 @@ export function TransactionHistoryPage() {
                 setTimeFilter('all')
                 setSelectedDate('')
               }}
-              className={`px-4 py-2 text-xs font-bold rounded-lg uppercase tracking-wider transition-all cursor-pointer ${
-                timeFilter === 'all'
+              className={`flex-1 sm:flex-initial px-3 sm:px-4 py-2 text-xs font-bold rounded-lg uppercase tracking-wider whitespace-nowrap transition-all cursor-pointer ${timeFilter === 'all'
                   ? 'bg-primary text-primary-foreground shadow-md'
                   : 'text-muted-foreground hover:text-foreground'
-              }`}
+                }`}
             >
               All Records
             </button>
@@ -146,19 +128,18 @@ export function TransactionHistoryPage() {
                 setTimeFilter('today')
                 setSelectedDate('')
               }}
-              className={`px-4 py-2 text-xs font-bold rounded-lg uppercase tracking-wider transition-all cursor-pointer ${
-                timeFilter === 'today'
+              className={`flex-1 sm:flex-initial px-3 sm:px-4 py-2 text-xs font-bold rounded-lg uppercase tracking-wider whitespace-nowrap transition-all cursor-pointer ${timeFilter === 'today'
                   ? 'bg-primary text-primary-foreground shadow-md'
                   : 'text-muted-foreground hover:text-foreground'
-              }`}
+                }`}
             >
               Today
             </button>
           </div>
 
           {/* Specific Date Picker */}
-          <div className="relative flex items-center bg-background border border-border rounded-xl px-3 py-1">
-            <Calendar className="text-muted-foreground size-4 mr-2" />
+          <div className="relative flex items-center bg-background border border-border rounded-xl px-3 py-2 sm:py-1">
+            <Calendar className="text-muted-foreground size-4 mr-2 shrink-0" />
             <input
               type="date"
               value={selectedDate}
@@ -170,7 +151,7 @@ export function TransactionHistoryPage() {
                   setTimeFilter('all')
                 }
               }}
-              className="bg-transparent border-0 text-xs text-foreground focus:outline-none cursor-pointer [color-scheme:dark]"
+              className="w-full sm:w-auto bg-transparent border-0 text-xs text-foreground focus:outline-none cursor-pointer [color-scheme:dark]"
             />
           </div>
         </div>
@@ -179,51 +160,86 @@ export function TransactionHistoryPage() {
       <Card className="bg-fortune-card border border-border/60 overflow-hidden">
         <CardContent className="p-0">
           {loading ? (
-            <div className="p-12 text-center text-muted-foreground">Loading transactions...</div>
+            <div className="p-10 sm:p-12 text-center text-muted-foreground">Loading transactions...</div>
           ) : error ? (
-            <div className="p-12 text-center text-red-400">{error}</div>
-          ) : filteredTransactions.length === 0 ? (
-            <div className="p-12 text-center text-muted-foreground">No transactions found.</div>
+            <div className="p-10 sm:p-12 text-center text-red-400">{error}</div>
+          ) : apiData.length === 0 ? (
+            <div className="p-10 sm:p-12 text-center text-muted-foreground">No transactions found.</div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-border bg-white/[0.01]">
-                    <th className="text-left text-muted-foreground font-medium px-6 py-4 text-xs uppercase tracking-wider">Transaction ID</th>
-                    <th className="text-left text-muted-foreground font-medium px-6 py-4 text-xs uppercase tracking-wider">Type & Details</th>
-                    <th className="text-left text-muted-foreground font-medium px-6 py-4 text-xs uppercase tracking-wider">Timestamp</th>
-                    <th className="text-right text-muted-foreground font-medium px-6 py-4 text-xs uppercase tracking-wider">Amount</th>
-                    <th className="text-right text-muted-foreground font-medium px-6 py-4 text-xs uppercase tracking-wider">Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filteredTransactions.map((transaction) => (
-                    <tr key={transaction.id} className="border-b border-border/50 hover:bg-white/[0.01] transition-colors">
-                      <td className="px-6 py-4 font-bold text-foreground">{transaction.id}</td>
-                      <td className="px-6 py-4">
-                        <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase border ${typeBadge(transaction.type)}`}>
-                          {transaction.type}
-                        </span>
-                        {transaction.details && (
-                          <p className="mt-2 max-w-[280px] text-xs leading-relaxed text-muted-foreground">
-                             {transaction.details}
-                          </p>
-                        )}
-                      </td>
-                      <td className="px-6 py-4 text-muted-foreground text-xs">{transaction.date}</td>
-                      <td className={`px-6 py-4 text-right font-extrabold text-sm ${transaction.positive ? 'text-green-400' : 'text-red-400'}`}>
-                        {transaction.positive ? '+' : '-'}{formatUsd(Math.abs(transaction.amount))}
-                      </td>
-                      <td className="px-6 py-4 text-right">
-                        <span className="px-2 py-0.5 bg-green-500/10 text-green-400 text-xs rounded-full">
+            <>
+              {/* Desktop / Tablet Table */}
+              <div className="hidden md:block overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b border-border bg-white/[0.01]">
+                      <th className="text-left text-muted-foreground font-medium px-4 lg:px-6 py-4 text-xs uppercase tracking-wider">Transaction ID</th>
+                      <th className="text-left text-muted-foreground font-medium px-4 lg:px-6 py-4 text-xs uppercase tracking-wider">Type & Details</th>
+                      <th className="text-left text-muted-foreground font-medium px-4 lg:px-6 py-4 text-xs uppercase tracking-wider">Timestamp</th>
+                      <th className="text-right text-muted-foreground font-medium px-4 lg:px-6 py-4 text-xs uppercase tracking-wider">Amount</th>
+                      <th className="text-right text-muted-foreground font-medium px-4 lg:px-6 py-4 text-xs uppercase tracking-wider">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {apiData.map((transaction) => (
+                      <tr key={transaction.id} className="border-b border-border/50 hover:bg-white/[0.01] transition-colors">
+                        <td className="px-4 lg:px-6 py-4 font-bold text-foreground">{transaction.id}</td>
+                        <td className="px-4 lg:px-6 py-4">
+                          <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase border ${typeBadge(transaction.type)}`}>
+                            {transaction.type}
+                          </span>
+                          {transaction.details && (
+                            <p className="mt-2 max-w-[280px] text-xs leading-relaxed text-muted-foreground">
+                              {transaction.details}
+                            </p>
+                          )}
+                        </td>
+                        <td className="px-4 lg:px-6 py-4 text-muted-foreground text-xs">{transaction.date}</td>
+                        <td className={`px-4 lg:px-6 py-4 text-right font-extrabold text-sm ${transaction.positive ? 'text-green-400' : 'text-red-400'}`}>
+                          {transaction.positive ? '+' : '-'}{formatUsd(Math.abs(transaction.amount))}
+                        </td>
+                        <td className="px-4 lg:px-6 py-4 text-right">
+                          <span className="px-2 py-0.5 bg-green-500/10 text-green-400 text-xs rounded-full">
+                            {transaction.status}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Mobile Stacked Cards */}
+              <div className="md:hidden flex flex-col divide-y divide-border/30">
+                {apiData.map((transaction) => (
+                  <div key={`mobile-${transaction.id}`} className="p-4 space-y-2.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="font-bold text-sm text-foreground truncate">{transaction.id}</p>
+                        <div className="mt-1">
+                          <span className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase border ${typeBadge(transaction.type)}`}>
+                            {transaction.type}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="text-right shrink-0">
+                        <p className={`font-extrabold text-sm tabular-nums ${transaction.positive ? 'text-green-400' : 'text-red-400'}`}>
+                          {transaction.positive ? '+' : '-'}{formatUsd(Math.abs(transaction.amount))}
+                        </p>
+                        <span className="inline-block mt-1 px-2 py-0.5 bg-green-500/10 text-green-400 text-[10px] font-semibold rounded-full">
                           {transaction.status}
                         </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                      </div>
+                    </div>
+                    {transaction.details && (
+                      <p className="text-xs leading-relaxed text-muted-foreground bg-background/50 p-2 rounded-lg border border-border/20">
+                        {transaction.details}
+                      </p>
+                    )}
+                    <p className="text-[11px] text-zinc-500">{transaction.date}</p>
+                  </div>
+                ))}
+              </div>
+            </>
           )}
         </CardContent>
       </Card>

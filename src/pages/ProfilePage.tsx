@@ -16,8 +16,8 @@ export function ProfilePage() {
       return
     }
 
-    const baseUrl = import.meta.env.VITE_AUTH_API_URL || 'http://node.rglabs.net:3603/api/v1'
-    const appKey = import.meta.env.VITE_AUTH_API_KEY || 'c326d53a97bc32972cc7de9d4f03d27845efc9a81d8f1e7af347f3da42cbd52e'
+    const baseUrl = import.meta.env.VITE_AUTH_API_URL || 'https://api.moneytimeja.com/api/v1'
+    const appKey = import.meta.env.VITE_AUTH_API_KEY || '3f8a178ff8b15c4255dfa95cc85b41b29ff5fec509f8f56ce5bb1529ea8ab794'
 
     fetch(`${baseUrl}/auth/me`, {
       headers: {
@@ -27,7 +27,7 @@ export function ProfilePage() {
     })
       .then(res => res.json())
       .then(resData => {
-        if (resData.success && resData.data) {
+        if (resData.data) {
           setProfileData(resData.data)
         } else {
           // If fetch fails but we already have authUser, don't show block error
@@ -82,7 +82,7 @@ export function ProfilePage() {
             <div className="p-4 bg-background/30 border border-neutral-900 rounded-2xl">
               <label className="text-[10px] text-muted-foreground uppercase tracking-wider font-bold block mb-1">User ID</label>
               <span className="text-base font-extrabold text-foreground tracking-wide font-mono block break-all">
-                {displayData?.id || '—'}
+                {displayData?.customerId || displayData?.id || '—'}
               </span>
             </div>
             <div className="p-4 bg-background/30 border border-neutral-900 rounded-2xl">

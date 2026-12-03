@@ -1,12 +1,15 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { ArrowLeft, X, Ticket, Clock, Hash, ChevronDown, ChevronUp, Trash2 } from 'lucide-react'
+import { ArrowLeft, X, Ticket, Clock, Hash, ChevronDown, ChevronUp, ChevronRight, Trash2, Info } from 'lucide-react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '@/context/AuthContext'
+import { useTabManagement } from '@/context/TabManagementContext'
 import { useDateTimeCountdown } from '@/hooks/useDateTimeCountdown'
 import { submitLotteryPurchase } from '@/lib/lotteryPurchase'
 import { clampRemainingLimit } from '@/lib/betLimits'
+import { RecentDrawsTab } from '@/components/RecentDrawsTab'
+import { LotterySkeleton } from '@/components/LotterySkeleton'
 
 interface BetItem {
   id: number
@@ -21,7 +24,8 @@ interface BetItem {
 const getImageUrl = (imagePath: string) => {
   if (!imagePath) return '/favicon.png'
   if (imagePath.startsWith('http')) return imagePath
-  return `https://staging.fortunescash.com${imagePath.startsWith('/') ? '' : '/'}${imagePath}`
+  const baseUrl = (import.meta.env.VITE_API_URL || 'https://fortunescash.com').replace(/\/$/, '')
+  return `${baseUrl}${imagePath.startsWith('/') ? '' : '/'}${imagePath}`
 }
 
 function formatDrawTimeToLocal(timeStr: string): { display: string; original: string } {
@@ -57,7 +61,7 @@ function formatDrawTimeToLocal(timeStr: string): { display: string; original: st
     return { display: timeStr, original: timeStr };
   }
 
-  const localTimeDisplay = localDate.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', hour12: false });
+  const localTimeDisplay = localDate.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', hour12: true });
   const localDateDisplay = localDate.toLocaleDateString(undefined, { day: '2-digit', month: 'short' });
 
   return {
@@ -110,6 +114,7 @@ export function Pick2DoublePage() {
   const urlId = searchParams.get('id')
 
   const { accessToken, fetchWallet } = useAuth()
+  const { isTabEnabled } = useTabManagement()
 
   // Dynamic States
   const [lotteryId, setLotteryId] = useState<string | null>(urlId)
@@ -131,12 +136,15 @@ export function Pick2DoublePage() {
   const [amountInputWarnings, setAmountInputWarnings] = useState<Record<string, string>>({})
   const [cart, setCart] = useState<BetItem[]>([])
   const [payoutSuccess, setPayoutSuccess] = useState(false)
+  const [successOrderNo, setSuccessOrderNo] = useState<string | null>(null)
   const [checkoutLoading, setCheckoutLoading] = useState(false)
   const [alertModal, setAlertModal] = useState<{ isOpen: boolean; message: string; isLoginRedirect?: boolean }>({ isOpen: false, message: '', isLoginRedirect: false })
   const showAlert = (message: string, isLoginRedirect = false) => setAlertModal({ isOpen: true, message, isLoginRedirect })
   const [showCartModal, setShowCartModal] = useState(false)
   const [editingGameAmount, setEditingGameAmount] = useState<string | null>(null)
-
+  const [tempSelectedNumber, setTempSelectedNumber] = useState('')
+  const [tempSelectedNumber2, setTempSelectedNumber2] = useState('')
+  const [tempBetAmount, setTempBetAmount] = useState('')
 
   // Local configurations fallback
   const localConfig = {
@@ -158,7 +166,7 @@ export function Pick2DoublePage() {
     }
 
     const headers: any = {
-      'X-App-Key': import.meta.env.VITE_AUTH_API_KEY || 'c326d53a97bc32972cc7de9d4f03d27845efc9a81d8f1e7af347f3da42cbd52e',
+      'X-App-Key': import.meta.env.VITE_AUTH_API_KEY || '3f8a178ff8b15c4255dfa95cc85b41b29ff5fec509f8f56ce5bb1529ea8ab794',
     }
     if (accessToken) {
       headers['Authorization'] = `Bearer ${accessToken}`
@@ -182,14 +190,13 @@ export function Pick2DoublePage() {
   }, [urlId, accessToken])
 
   // 2. Fetch Lottery details (singlelottery, how-to-play, price) once ID is resolved
-  useEffect(() => {
+  const fetchLotteryData = useCallback(() => {
     if (!lotteryId) return
 
-    setLoading(true)
     setError(null)
 
     const headers: any = {
-      'X-App-Key': import.meta.env.VITE_AUTH_API_KEY || 'c326d53a97bc32972cc7de9d4f03d27845efc9a81d8f1e7af347f3da42cbd52e',
+      'X-App-Key': import.meta.env.VITE_AUTH_API_KEY || '3f8a178ff8b15c4255dfa95cc85b41b29ff5fec509f8f56ce5bb1529ea8ab794',
     }
     if (accessToken) {
       headers['Authorization'] = `Bearer ${accessToken}`
@@ -197,34 +204,49 @@ export function Pick2DoublePage() {
 
     const baseUrl = import.meta.env.VITE_API_URL || ''
 
-    Promise.all([
-      fetch(`${baseUrl}/api/singlelottery/${lotteryId}`, { headers }).then(res => res.json()),
-      fetch(`${baseUrl}/api/how-to-play/${lotteryId}`, { headers }).then(res => res.json()).catch(() => null),
-      fetch(`${baseUrl}/api/price/${lotteryId}`, { headers }).then(res => res.json()).catch(() => null),
-    ])
-      .then(([singleRes, howRes, priceRes]) => {
-        if (singleRes.status === 'success' && singleRes.data) {
-          setLotteryData(singleRes.data)
-        } else {
-          throw new Error(singleRes.message || 'Failed to fetch lottery details')
+    const safeFetchJson = (url: string, options?: any) =>
+      fetch(url, options).then(async (res) => {
+        const contentType = res.headers.get('content-type')
+        if (contentType && contentType.includes('application/json')) {
+          const data = await res.json()
+          if (!res.ok) throw new Error(data.message || `API error: ${res.status}`)
+          return data
         }
-
-        if (howRes?.status === 'success' && howRes.data) {
-          setHowToPlayData(howRes.data.howToPlay)
-        }
-
-        if (priceRes?.status === 'success' && priceRes.data) {
-          setPriceData(priceRes.data)
-        }
-
-        setLoading(false)
+        throw new Error(`Invalid API response (Status: ${res.status}). Expected JSON.`)
       })
-      .catch((err) => {
-        console.error('Error fetching lottery details:', err)
-        setError(err.message || 'An error occurred while loading lottery details.')
-        setLoading(false)
-      })
+
+    Promise.allSettled([
+      safeFetchJson(`${baseUrl}/api/singlelottery/${lotteryId}`, { headers }),
+      safeFetchJson(`${baseUrl}/api/how-to-play/${lotteryId}`, { headers }),
+      safeFetchJson(`${baseUrl}/api/price/${lotteryId}`, { headers })
+    ]).then(([singleRes, howRes, priceRes]) => {
+      if (singleRes.status === 'fulfilled' && singleRes.value?.status === 'success' && singleRes.value.data) {
+        setLotteryData(singleRes.value.data)
+      } else if (singleRes.status === 'rejected') {
+        console.error('Error fetching lottery details:', singleRes.reason)
+        setError(singleRes.reason.message || 'An error occurred while loading lottery details.')
+      } else {
+        setError('Failed to fetch lottery details')
+      }
+
+      if (howRes.status === 'fulfilled' && howRes.value?.status === 'success' && howRes.value.data) {
+        setHowToPlayData(howRes.value.data.howToPlay)
+      }
+
+      if (priceRes.status === 'fulfilled' && priceRes.value?.status === 'success' && priceRes.value.data) {
+        setPriceData(priceRes.value.data)
+      }
+    }).finally(() => {
+      setLoading(false)
+    })
   }, [lotteryId, accessToken])
+
+  useEffect(() => {
+    if (lotteryId) {
+      setLoading(true)
+      fetchLotteryData()
+    }
+  }, [lotteryId, fetchLotteryData])
 
   // Dynamic config construction
   const config = {
@@ -257,13 +279,13 @@ export function Pick2DoublePage() {
   const isNotStarted = lotteryData?.startDateTime ? new Date().getTime() < new Date(lotteryData.startDateTime).getTime() : false;
   const isExpired = lotteryData?.stopDateTime ? new Date().getTime() > new Date(lotteryData.stopDateTime).getTime() : false;
   const targetDate = isNotStarted ? lotteryData?.startDateTime : (lotteryData?.currentDrawUtc || lotteryData?.currentDraw);
-  const [d, h, m, s] = useDateTimeCountdown(targetDate || '')
+  const [d, h, m, s] = useDateTimeCountdown(targetDate || '', () => fetchLotteryData())
   const showCross = isNotStarted || isExpired;
 
 
 
   // Tab State
-  const [activeTab, setActiveTab] = useState<'buy' | 'prize' | 'how' | 'soldout'>('buy')
+  const [activeTab, setActiveTab] = useState<'buy' | 'prize' | 'how' | 'soldout' | 'recent'>('buy')
 
   // 3. Keep sold out draw selection aligned with the available schedule
   useEffect(() => {
@@ -280,7 +302,7 @@ export function Pick2DoublePage() {
   useEffect(() => {
     if (activeTab === 'soldout' && lotteryId && selectedSoldOutTime) {
       const headers: any = {
-        'X-App-Key': import.meta.env.VITE_AUTH_API_KEY || 'c326d53a97bc32972cc7de9d4f03d27845efc9a81d8f1e7af347f3da42cbd52e',
+        'X-App-Key': import.meta.env.VITE_AUTH_API_KEY || '3f8a178ff8b15c4255dfa95cc85b41b29ff5fec509f8f56ce5bb1529ea8ab794',
       }
       if (accessToken) {
         headers['Authorization'] = `Bearer ${accessToken}`
@@ -291,7 +313,13 @@ export function Pick2DoublePage() {
         ? selectedSoldOutTime.split(':').slice(0, 2).join(':')
         : selectedSoldOutTime
       fetch(`${baseUrl}/api/pick-sold-out-numbers/${lotteryId}?draw_time=${cleanDrawTime}`, { headers })
-        .then(res => res.json())
+        .then(async (res) => {
+          const contentType = res.headers.get('content-type')
+          if (contentType && contentType.includes('application/json')) {
+            return res.json()
+          }
+          throw new Error('Expected JSON response')
+        })
         .then(resData => {
           if (resData.status === 'success' && resData.data) {
             const d = resData.data;
@@ -320,7 +348,7 @@ export function Pick2DoublePage() {
       const allPassed = Array.from(new Set([...passedSelected, ...passedInCart]))
 
       if (allPassed.length > 0) {
-        const displays = allPassed.map(t => formatDrawTimeToLocal(t).display.split(' ')[0]).join(', ')
+        const displays = allPassed.map(t => formatDrawTimeToLocal(t).display.split(' (')[0]).join(', ')
         showAlert(`The following draw time(s) have passed: ${displays}. They have been removed from your selection and cart.`)
 
         setSelectedDrawTimes(prev => prev.filter(t => !allPassed.includes(t)))
@@ -578,10 +606,9 @@ export function Pick2DoublePage() {
     }
 
     setCart(prev => [...prev, ...newBets])
-    setBetAmounts({})
     setAmountInputWarnings({})
     setEditingGameAmount(null)
-
+    setBetAmounts({})
   }
 
   const handleClearData = () => {
@@ -639,11 +666,11 @@ export function Pick2DoublePage() {
 
     setCheckoutLoading(true)
     try {
-      await submitLotteryPurchase({
+      const purchaseResult = await submitLotteryPurchase({
         baseUrl: import.meta.env.VITE_API_URL || '',
         authBaseUrl: import.meta.env.VITE_AUTH_API_URL || '',
         accessToken,
-        appKey: import.meta.env.VITE_AUTH_API_KEY || 'c326d53a97bc32972cc7de9d4f03d27845efc9a81d8f1e7af347f3da42cbd52e',
+        appKey: import.meta.env.VITE_AUTH_API_KEY || '3f8a178ff8b15c4255dfa95cc85b41b29ff5fec509f8f56ce5bb1529ea8ab794',
         lotteryId,
         cart,
         purchasePath: `/api/customer/picktwodouble-purchase/${lotteryId}`,
@@ -656,12 +683,14 @@ export function Pick2DoublePage() {
         doubleNumber: true,
       })
 
+      const rawOrderNo = purchaseResult?.orderNo || ''
+      const displayOrderNo = rawOrderNo ? (String(rawOrderNo).startsWith('CP-') ? String(rawOrderNo) : `CP-${rawOrderNo}`) : ''
+      setSuccessOrderNo(displayOrderNo)
       setPayoutSuccess(true)
       fetchWallet()
-      setTimeout(() => {
-        setPayoutSuccess(false)
-        setCart([])
-      }, 3000)
+      setCart([])
+      handleClearData()
+      setShowCartModal(false)
     } catch (err: any) {
       console.error('Purchase error:', err)
       const errMsg = err.message || 'An error occurred while submitting purchase request.'
@@ -676,16 +705,12 @@ export function Pick2DoublePage() {
   }
 
   if (loading) {
-    return (
-      <div className="lottery-purchase-wrapper min-h-screen flex items-center justify-center bg-background">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary"></div>
-      </div>
-    )
+    return <LotterySkeleton />
   }
 
   if (error) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-background p-4 text-center">
+      <div className="flex flex-col items-center justify-center bg-background p-4 text-center">
         <p className="text-red-400 font-semibold mb-4">{error}</p>
         <Button onClick={() => navigate('lotteries')} className="bet-add-btn-green text-white font-bold">
           Back to Lotteries
@@ -695,26 +720,50 @@ export function Pick2DoublePage() {
   }
 
   return (
-    <div className="min-h-screen py-10">
+    <div className="min-h-0 py-1.5 sm:py-4 md:py-10">
       {/* Success Modal */}
       {payoutSuccess && (
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-4">
-          <Card className="max-w-sm w-full bg-fortune-card border border-green-500/30">
-            <CardContent className="p-8 text-center">
+        <div className="fixed inset-0 bg-black/80 backdrop-blur-md z-[120] flex items-center justify-center p-4">
+          <Card className="max-w-sm w-full bg-[#0c0c0c] border border-green-500/40 text-center">
+            <CardContent className="p-8">
               <div className="w-16 h-16 bg-green-500/20 border-2 border-green-500 rounded-full flex items-center justify-center mx-auto mb-4 text-green-400 text-3xl animate-bounce">
                 ✓
               </div>
-              <h3 className="text-2xl font-bold text-foreground mb-2">Bet Placed!</h3>
-              <p className="text-muted-foreground text-sm">Your tickets have been registered successfully. Balance updated.</p>
+              <h3 className="text-2xl font-bold text-foreground mb-1">Purchase Successful!</h3>
+              <p className="text-muted-foreground text-xs mb-3">Your Pick 2 Double tickets have been registered.</p>
+              {successOrderNo && (
+                <div className="bg-neutral-900 border border-primary/30 rounded-lg p-2.5 mb-4">
+                  <span className="text-[10px] text-muted-foreground block uppercase font-bold tracking-wider">Order Number</span>
+                  <span className="font-mono text-primary font-black text-lg">#{successOrderNo}</span>
+                </div>
+              )}
+              <div className="space-y-2">
+                <Button
+                  onClick={() => setPayoutSuccess(false)}
+                  className="w-full gold-gradient text-white font-bold rounded-lg cursor-pointer"
+                >
+                  Continue Playing
+                </Button>
+                <Button
+                  variant="ghost"
+                  onClick={() => {
+                    setPayoutSuccess(false)
+                    navigate('/tickets')
+                  }}
+                  className="w-full text-xs text-zinc-400 hover:text-white cursor-pointer"
+                >
+                  View My Tickets →
+                </Button>
+              </div>
             </CardContent>
           </Card>
         </div>
       )}
 
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8">
 
         {/* Lottery Header styled like App */}
-        <Card className="border border-border/60 mb-6 overflow-hidden relative min-h-[64px] flex items-center bg-[#0c0c0c]">
+        <Card className="border border-border/60 mb-2 overflow-hidden relative py-0 gap-0 min-h-0 h-20 sm:h-24 md:h-28 flex items-center bg-[#0c0c0c]">
           {/* Background Image covering full card */}
           <div className="absolute inset-0 w-full h-full">
             <img
@@ -725,32 +774,32 @@ export function Pick2DoublePage() {
             <div className="absolute inset-0 bg-gradient-to-r from-black/90 via-black/60 to-transparent" />
           </div>
 
-          <CardContent className="p-3 md:p-4 flex flex-row items-center justify-between gap-4 w-full relative z-10">
+          <CardContent className="p-3 sm:p-4 md:p-5 flex flex-row items-center justify-between gap-2 sm:gap-4 w-full relative z-10">
             {/* Left side: Back button + Name and Type in one row */}
-            <div className="flex items-center gap-3 min-w-0">
+            <div className="flex items-center gap-2.5 min-w-0">
               <button
                 onClick={() => navigate('lotteries')}
-                className="size-10 bg-background/80 backdrop-blur border border-border rounded-xl flex items-center justify-center text-muted-foreground hover:text-primary hover:border-primary/40 transition-all shrink-0"
+                className="size-8 sm:size-9 bg-background/80 backdrop-blur border border-border rounded-lg flex items-center justify-center text-muted-foreground hover:text-primary hover:border-primary/40 transition-all shrink-0"
               >
                 <ArrowLeft className="size-4" />
               </button>
 
               <div className="min-w-0">
-                <h1 className="text-base sm:text-xl font-black text-white uppercase tracking-wide truncate">
+                <h1 className="text-sm sm:text-lg md:text-xl font-black text-white uppercase tracking-wide truncate leading-tight">
                   {config.name}
                 </h1>
-                <p className="text-[9px] text-gray-400 font-bold uppercase tracking-wider truncate">
+                <p className="text-[10px] sm:text-xs text-gray-400 font-bold uppercase tracking-wider truncate leading-none mt-0.5">
                   Type: <span className="text-primary">{config.type}</span>
                 </p>
               </div>
             </div>
 
             {/* Right side: Timer in one compact row */}
-            <div className="flex items-center gap-1.5 shrink-0">
-              <span className="text-[9px] lg:text-xs text-muted-foreground font-black uppercase tracking-widest hidden sm:inline mr-1 lg:mr-3">
+            <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+              <span className="text-[10px] lg:text-xs text-muted-foreground font-black uppercase tracking-widest hidden sm:inline mr-1 lg:mr-3">
                 Next Draw:
               </span>
-              <div className="flex items-center gap-1 text-[11px] sm:text-xs lg:text-lg font-black tabular-nums bg-black/60 border border-primary/20 px-2.5 py-1.5 lg:px-4 lg:py-2 rounded-xl text-white shadow-[0_0_10px_rgba(var(--primary),0.1)]">
+              <div className="flex items-center gap-0.5 sm:gap-1 text-[11px] sm:text-sm lg:text-lg font-black tabular-nums bg-black/60 border border-primary/20 px-2 py-1 sm:px-2.5 sm:py-1.5 lg:px-4 lg:py-2 rounded-lg text-white shadow-[0_0_10px_rgba(var(--primary),0.1)]">
                 <span className="text-primary">{d}d</span>
                 <span className="text-muted-foreground/60">:</span>
                 <span>{h}h</span>
@@ -764,24 +813,40 @@ export function Pick2DoublePage() {
         </Card>
 
         {/* Action Tabs */}
-        <div className="flex gap-0 border-b border-border/50 mb-8 overflow-x-auto scrollbar-hide">
-          {([
-            { id: 'buy', label: 'Buy Tickets' },
-            { id: 'prize', label: 'Prize Structure' },
-            { id: 'how', label: 'How to Play' },
-            { id: 'soldout', label: 'Sold Out Numbers' },
-          ] as const).map((tab) => (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={`px-5 py-3 text-sm font-bold border-2 transition-all whitespace-nowrap uppercase ${activeTab === tab.id
-                ? 'lottery-tab-active-gold'
-                : 'border-transparent text-muted-foreground hover:text-foreground'
-                }`}
-            >
-              {tab.label}
-            </button>
-          ))}
+        <div className="relative mb-2 group">
+          <div className="flex gap-0 border-b border-border/50 overflow-x-auto scrollbar-hide">
+            {([
+              { id: 'buy', label: 'Buy Tickets' },
+              { id: 'prize', label: 'Prize Structure' },
+              { id: 'how', label: 'How to Play' },
+              { id: 'soldout', label: 'Sold Out Numbers', hide: !isTabEnabled('sold_out') },
+              { id: 'recent', label: 'Recent Draws', hide: !isTabEnabled('recent_draws') },
+            ] as const).filter(tab => !('hide' in tab) || !tab.hide).map((tab) => (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id as 'buy' | 'prize' | 'how' | 'soldout' | 'recent')}
+                className={`px-4 py-1.5 text-xs font-bold border-2 transition-all whitespace-nowrap uppercase ${activeTab === tab.id
+                  ? 'lottery-tab-active-gold'
+                  : 'border-transparent text-muted-foreground hover:text-foreground'
+                  }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+          {/* Scroll Hint Arrow for Mobile */}
+          <button
+            type="button"
+            onClick={(e) => {
+              const container = e.currentTarget.previousElementSibling;
+              if (container) container.scrollBy({ left: 150, behavior: 'smooth' });
+            }}
+            className="absolute right-0 top-1/2 -translate-y-1/2 flex items-center justify-center pr-2 md:hidden z-10"
+          >
+            <div className="bg-black/80 backdrop-blur-md rounded-full p-1.5 shadow-lg border border-white/20 text-white">
+              <ChevronRight className="w-4 h-4 animate-pulse" />
+            </div>
+          </button>
         </div>
 
         {/* BUY TICKETS */}
@@ -833,13 +898,13 @@ export function Pick2DoublePage() {
                                 disabled={isPassed}
                                 onClick={() => toggleDrawTime(time)}
                                 className={`py-3.5 px-2 text-base font-bold rounded-xl border transition-all ${isPassed
-                                    ? 'border-neutral-800 bg-neutral-950/50 text-muted-foreground/50 cursor-not-allowed'
-                                    : isSelected
-                                      ? 'border-primary bg-primary/15 text-primary shadow-[0_0_10px_rgba(224,172,44,0.15)]'
-                                      : 'border-neutral-800 bg-[#0d0d0d] text-white/90 hover:border-primary/30 hover:text-white'
+                                  ? 'border-neutral-800 bg-neutral-950/50 text-muted-foreground/50 cursor-not-allowed'
+                                  : isSelected
+                                    ? 'border-primary bg-primary/15 text-primary shadow-[0_0_10px_rgba(224,172,44,0.15)]'
+                                    : 'border-neutral-800 bg-[#0d0d0d] text-white/90 hover:border-primary/30 hover:text-white'
                                   }`}
                               >
-                                {formatDrawTimeToLocal(time).display.split(' ')[0]}
+                                {formatDrawTimeToLocal(time).display.split(' (')[0]}
                               </button>
                             )
                           })}
@@ -1022,8 +1087,14 @@ export function Pick2DoublePage() {
                                         }
                                       }}
                                       onChange={(e) => {
-                                        const val = e.target.value
-                                        updateBetAmount(game.id, val)
+                                        let val = e.target.value;
+                                        if (game.presets && game.presets.length > 0) {
+                                          const maxAllowed = Math.max(...game.presets.map(Number));
+                                          if (val !== '' && parseFloat(val) > maxAllowed) {
+                                            val = maxAllowed.toString();
+                                          }
+                                        }
+                                        updateBetAmount(game.id, val);
                                       }}
                                       className="w-full bg-[#0d0d0d] border border-border/80 rounded-xl pl-8 pr-4 py-3 text-sm font-extrabold text-foreground focus:outline-none focus:border-primary"
                                     />
@@ -1140,7 +1211,7 @@ export function Pick2DoublePage() {
                                                 <span className="font-bold text-foreground truncate">{item.gameName}</span>
                                               </div>
                                               <span className="text-muted-foreground w-[25%] text-left font-medium">
-                                                {time.includes(',') ? time.split(',')[1].trim() : formatDrawTimeToLocal(time).display.split(' ')[0]}
+                                                {time.includes(',') ? time.split(',')[1].trim() : formatDrawTimeToLocal(time).display.split(' (')[0]}
                                               </span>
                                               <span className="font-extrabold text-foreground w-[30%] text-right pr-5">
                                                 $ {item.amount.toFixed(2)}
@@ -1181,62 +1252,46 @@ export function Pick2DoublePage() {
                 </div>
 
                 {/* Mobile Responsive Stepped View */}
-                <div className="lg:hidden space-y-2 pb-36">
+                <div className="lg:hidden space-y-1 pb-20">
                   {/* Draws selection */}
-                  <Card className="bg-fortune-card border border-border/60 py-3 gap-2">
+                  <Card className="bg-fortune-card border border-border/60 py-0">
                     <CardContent className="px-3 py-1">
                       <div className="flex justify-between items-center mb-1 pb-1 border-b border-border/40">
-                        <span className="text-xs text-primary font-black uppercase tracking-wider">Draw Schedule</span>
-                        <span className="text-base text-primary font-bold border border-primary px-2 py-0.5 rounded">{selectedDrawTimes.length} Selected</span>
+                        <span className="text-[11px] text-primary font-black uppercase tracking-wider">Draw Schedule</span>
+                        <span className="text-xs text-primary font-bold border border-primary px-1.5 py-0.5 rounded">{selectedDrawTimes.length} Selected</span>
                       </div>
-                      <div className="grid grid-cols-4 gap-1.5">
-                        {config.drawTimes.map((time: string) => {
-                          const isSelected = selectedDrawTimes.includes(time)
-                          const isPassed = isDrawTimePassed(time)
-                          return (
-                            <button
-                              key={time}
-                              type="button"
-                              disabled={isPassed}
-                              onClick={() => toggleDrawTime(time)}
-                              className={`py-2 px-1 text-base font-bold rounded-lg border text-center transition-all ${isPassed
+                      <div className="max-h-[82px] overflow-y-auto pr-1 scrollbar-thin scrollbar-thumb-neutral-800">
+                        <div className="grid grid-cols-4 gap-1.5">
+                          {config.drawTimes.map((time: string) => {
+                            const isSelected = selectedDrawTimes.includes(time)
+                            const isPassed = isDrawTimePassed(time)
+                            return (
+                              <button
+                                key={time}
+                                type="button"
+                                disabled={isPassed}
+                                onClick={() => toggleDrawTime(time)}
+                                className={`py-1 px-1 text-[11px] sm:text-xs font-bold rounded-lg border text-center transition-all ${isPassed
                                   ? 'border-neutral-800 bg-neutral-950/50 text-muted-foreground/50 cursor-not-allowed'
                                   : isSelected
                                     ? 'border-primary bg-primary/15 text-primary'
                                     : 'border-neutral-800 bg-[#0d0d0d] text-white/90'
-                                }`}
-                            >
-                              {formatDrawTimeToLocal(time).display.split(' ')[0]}
-                            </button>
-                          )
-                        })}
+                                  }`}
+                              >
+                                {formatDrawTimeToLocal(time).display.split(' (')[0]}
+                              </button>
+                            )
+                          })}
+                        </div>
                       </div>
                     </CardContent>
                   </Card>
 
                   {/* Pick Numbers */}
-                  <Card className="bg-fortune-card border border-border/60 py-3 gap-2">
-                    <CardContent className="px-3 py-1 space-y-3">
-                      <h3 className="font-extrabold text-sm text-foreground mb-1">Pick your Bet Numbers</h3>
-
-                      {/* Bet No. 1 Mobile */}
-                      <div className="space-y-2">
-                        <div className="flex justify-between items-center">
-                          <span className="text-xs font-bold text-muted-foreground uppercase">Bet No. 1</span>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (selectedDrawTimes.length === 0) {
-                                showAlert('Please select draw time(s) first.')
-                                return
-                              }
-                              setSelectedNumber(String(Math.floor(Math.random() * 36) + 1).padStart(2, '0'))
-                            }}
-                            className="px-2 py-1 bg-neutral-900 border border-neutral-850 text-foreground text-[10px] font-bold rounded-md"
-                          >
-                            Quick Pick
-                          </button>
-                        </div>
+                  <Card className="bg-fortune-card border border-border/60 py-0">
+                    <CardContent className="px-3 py-1">
+                      <div className="flex items-center justify-between mb-1">
+                        <h3 className="font-black text-[11px] text-foreground uppercase tracking-wider">Pick your Bet Numbers</h3>
                         <button
                           type="button"
                           onClick={() => {
@@ -1244,47 +1299,19 @@ export function Pick2DoublePage() {
                               showAlert('Please select draw time(s) first.')
                               return
                             }
-                            setShowGrid1(!showGrid1); setShowGrid2(false)
+                            setSelectedNumber(String(Math.floor(Math.random() * 36) + 1).padStart(2, '0'))
+                            setSelectedNumber2(String(Math.floor(Math.random() * 36) + 1).padStart(2, '0'))
                           }}
-                          className="w-full bg-background border border-border px-3 py-2.5 rounded-lg flex items-center justify-between font-bold text-xs text-foreground"
+                          className="px-1.5 py-0.5 bg-neutral-900 border border-neutral-800 text-foreground text-[9px] font-bold rounded"
                         >
-                          <span className={selectedNumber ? 'text-primary font-extrabold' : 'text-muted-foreground'}>
-                            {selectedNumber ? `#${selectedNumber}` : 'Select Number 1'}
-                          </span>
-                          {showGrid1 ? <ChevronUp className="size-3.5" /> : <ChevronDown className="size-3.5" />}
+                          Quick Pick
                         </button>
-                        {showGrid1 && (
-                          <div className="fixed inset-0 z-[100] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-                            <div className="bg-fortune-card border border-border/60 rounded-2xl w-full max-w-sm p-6 flex flex-col relative animate-fadeIn shadow-2xl">
-                              <h3 className="font-black text-2xl text-white mb-4">Pick Bet No. 1</h3>
-                              <div className="grid grid-cols-6 gap-1.5 mb-6 max-h-[50vh] overflow-y-auto p-1 scrollbar-thin scrollbar-thumb-neutral-800">
-                                {Array.from({ length: 36 }, (_, i) => String(i + 1).padStart(2, '0')).map((numStr) => (
-                                  <button
-                                    key={numStr}
-                                    type="button"
-                                    onClick={() => { setSelectedNumber(numStr); setShowGrid1(false) }}
-                                    className={`aspect-square rounded-lg flex items-center justify-center font-bold text-sm border transition-all ${selectedNumber === numStr
-                                      ? 'border-primary bg-primary text-primary-foreground font-black shadow-[0_0_15px_rgba(224,172,44,0.3)] scale-105'
-                                      : 'border-neutral-800 bg-[#0d0d0d] text-white/90 hover:border-primary/50 hover:text-white'
-                                      }`}
-                                  >
-                                    {numStr}
-                                  </button>
-                                ))}
-                              </div>
-                              <div className="flex justify-end gap-3 mt-auto pt-4 border-t border-border/40">
-                                <Button variant="outline" onClick={() => setShowGrid1(false)} className="border-neutral-800 bg-transparent text-muted-foreground hover:bg-neutral-900 rounded-xl">Cancel</Button>
-                                <Button onClick={() => setShowGrid1(false)} className="bg-[#468a35] hover:bg-[#3a7526] text-white font-bold rounded-xl shadow-sm border border-white">Done</Button>
-                              </div>
-                            </div>
-                          </div>
-                        )}
                       </div>
 
-                      {/* Bet No. 2 Mobile */}
-                      <div className="space-y-2">
-                        <div className="flex justify-between items-center">
-                          <span className="text-xs font-bold text-muted-foreground uppercase">Bet No. 2</span>
+                      <div className="grid grid-cols-2 gap-2">
+                        {/* Bet No. 1 Mobile */}
+                        <div className="space-y-0.5">
+                          <span className="text-[9px] font-bold text-muted-foreground uppercase">Bet No. 1</span>
                           <button
                             type="button"
                             onClick={() => {
@@ -1292,64 +1319,102 @@ export function Pick2DoublePage() {
                                 showAlert('Please select draw time(s) first.')
                                 return
                               }
-                              setSelectedNumber2(String(Math.floor(Math.random() * 36) + 1).padStart(2, '0'))
+                              setTempSelectedNumber(selectedNumber)
+                              setShowGrid1(!showGrid1); setShowGrid2(false)
                             }}
-                            className="px-2 py-1 bg-neutral-900 border border-neutral-850 text-foreground text-[10px] font-bold rounded-md"
+                            className="w-full bg-background border border-border px-2 py-1 rounded-lg flex items-center justify-between font-bold text-xs text-foreground"
                           >
-                            Quick Pick
+                            <span className={selectedNumber ? 'text-primary font-extrabold' : 'text-muted-foreground'}>
+                              {selectedNumber ? `#${selectedNumber}` : 'Select No. 1'}
+                            </span>
+                            {showGrid1 ? <ChevronUp className="size-3" /> : <ChevronDown className="size-3" />}
                           </button>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (selectedDrawTimes.length === 0) {
-                              showAlert('Please select draw time(s) first.')
-                              return
-                            }
-                            setShowGrid2(!showGrid2); setShowGrid1(false)
-                          }}
-                          className="w-full bg-background border border-border px-3 py-2.5 rounded-lg flex items-center justify-between font-bold text-xs text-foreground"
-                        >
-                          <span className={selectedNumber2 ? 'text-primary font-extrabold' : 'text-muted-foreground'}>
-                            {selectedNumber2 ? `#${selectedNumber2}` : 'Select Number 2'}
-                          </span>
-                          {showGrid2 ? <ChevronUp className="size-3.5" /> : <ChevronDown className="size-3.5" />}
-                        </button>
-                        {showGrid2 && (
-                          <div className="fixed inset-0 z-[100] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-                            <div className="bg-fortune-card border border-border/60 rounded-2xl w-full max-w-sm p-6 flex flex-col relative animate-fadeIn shadow-2xl">
-                              <h3 className="font-black text-2xl text-white mb-4">Pick Bet No. 2</h3>
-                              <div className="grid grid-cols-6 gap-1.5 mb-6 max-h-[50vh] overflow-y-auto p-1 scrollbar-thin scrollbar-thumb-neutral-800">
-                                {Array.from({ length: 36 }, (_, i) => String(i + 1).padStart(2, '0')).map((numStr) => (
-                                  <button
-                                    key={numStr}
-                                    type="button"
-                                    onClick={() => { setSelectedNumber2(numStr); setShowGrid2(false) }}
-                                    className={`aspect-square rounded-lg flex items-center justify-center font-bold text-sm border transition-all ${selectedNumber2 === numStr
-                                      ? 'border-primary bg-primary text-primary-foreground font-black shadow-[0_0_15px_rgba(224,172,44,0.3)] scale-105'
-                                      : 'border-neutral-800 bg-[#0d0d0d] text-white/90 hover:border-primary/50 hover:text-white'
-                                      }`}
-                                  >
-                                    {numStr}
-                                  </button>
-                                ))}
-                              </div>
-                              <div className="flex justify-end gap-3 mt-auto pt-4 border-t border-border/40">
-                                <Button variant="outline" onClick={() => setShowGrid2(false)} className="border-neutral-800 bg-transparent text-muted-foreground hover:bg-neutral-900 rounded-xl">Cancel</Button>
-                                <Button onClick={() => setShowGrid2(false)} className="bg-[#468a35] hover:bg-[#3a7526] text-white font-bold rounded-xl shadow-sm border border-white">Done</Button>
-                              </div>
+
+                        {/* Bet No. 2 Mobile */}
+                        <div className="space-y-0.5">
+                          <span className="text-[9px] font-bold text-muted-foreground uppercase">Bet No. 2</span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (selectedDrawTimes.length === 0) {
+                                showAlert('Please select draw time(s) first.')
+                                return
+                              }
+                              setTempSelectedNumber2(selectedNumber2)
+                              setShowGrid2(!showGrid2); setShowGrid1(false)
+                            }}
+                            className="w-full bg-background border border-border px-2 py-1 rounded-lg flex items-center justify-between font-bold text-xs text-foreground"
+                          >
+                            <span className={selectedNumber2 ? 'text-primary font-extrabold' : 'text-muted-foreground'}>
+                              {selectedNumber2 ? `#${selectedNumber2}` : 'Select No. 2'}
+                            </span>
+                            {showGrid2 ? <ChevronUp className="size-3" /> : <ChevronDown className="size-3" />}
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Grid modals remain full-screen */}
+                      {showGrid1 && (
+                        <div className="fixed inset-0 z-[100] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+                          <div className="bg-fortune-card border border-border/60 rounded-2xl w-full max-w-sm p-6 flex flex-col relative animate-fadeIn shadow-2xl">
+                            <h3 className="font-black text-2xl text-white mb-4">Pick Bet No. 1</h3>
+                            <div className="grid grid-cols-6 gap-1.5 mb-6 max-h-[50vh] overflow-y-auto p-1 scrollbar-thin scrollbar-thumb-neutral-800">
+                              {Array.from({ length: 36 }, (_, i) => String(i + 1).padStart(2, '0')).map((numStr) => (
+                                <button
+                                  key={numStr}
+                                  type="button"
+                                  onClick={() => { setTempSelectedNumber(numStr) }}
+                                  className={`aspect-square rounded-lg flex items-center justify-center font-bold text-sm border transition-all ${tempSelectedNumber === numStr
+                                    ? 'border-primary bg-primary text-primary-foreground font-black shadow-[0_0_15px_rgba(224,172,44,0.3)] scale-105'
+                                    : 'border-neutral-800 bg-[#0d0d0d] text-white/90 hover:border-primary/50 hover:text-white'
+                                    }`}
+                                >
+                                  {numStr}
+                                </button>
+                              ))}
+                            </div>
+                            <div className="flex justify-end gap-3 mt-auto pt-4 border-t border-border/40">
+                              <Button variant="outline" onClick={() => setShowGrid1(false)} className="border-neutral-800 bg-transparent text-muted-foreground hover:bg-neutral-900 rounded-xl">Cancel</Button>
+                              <Button onClick={() => { setSelectedNumber(tempSelectedNumber); setShowGrid1(false); }} className="bg-[#468a35] hover:bg-[#3a7526] text-white font-bold rounded-xl shadow-sm border border-white">Done</Button>
                             </div>
                           </div>
-                        )}
-                      </div>
+                        </div>
+                      )}
+                      {showGrid2 && (
+                        <div className="fixed inset-0 z-[100] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+                          <div className="bg-fortune-card border border-border/60 rounded-2xl w-full max-w-sm p-6 flex flex-col relative animate-fadeIn shadow-2xl">
+                            <h3 className="font-black text-2xl text-white mb-4">Pick Bet No. 2</h3>
+                            <div className="grid grid-cols-6 gap-1.5 mb-6 max-h-[50vh] overflow-y-auto p-1 scrollbar-thin scrollbar-thumb-neutral-800">
+                              {Array.from({ length: 36 }, (_, i) => String(i + 1).padStart(2, '0')).map((numStr) => (
+                                <button
+                                  key={numStr}
+                                  type="button"
+                                  onClick={() => { setTempSelectedNumber2(numStr) }}
+                                  className={`aspect-square rounded-lg flex items-center justify-center font-bold text-sm border transition-all ${tempSelectedNumber2 === numStr
+                                    ? 'border-primary bg-primary text-primary-foreground font-black shadow-[0_0_15px_rgba(224,172,44,0.3)] scale-105'
+                                    : 'border-neutral-800 bg-[#0d0d0d] text-white/90 hover:border-primary/50 hover:text-white'
+                                    }`}
+                                >
+                                  {numStr}
+                                </button>
+                              ))}
+                            </div>
+                            <div className="flex justify-end gap-3 mt-auto pt-4 border-t border-border/40">
+                              <Button variant="outline" onClick={() => setShowGrid2(false)} className="border-neutral-800 bg-transparent text-muted-foreground hover:bg-neutral-900 rounded-xl">Cancel</Button>
+                              <Button onClick={() => { setSelectedNumber2(tempSelectedNumber2); setShowGrid2(false); }} className="bg-[#468a35] hover:bg-[#3a7526] text-white font-bold rounded-xl shadow-sm border border-white">Done</Button>
+                            </div>
+                          </div>
+                        </div>
+                      )}
                     </CardContent>
                   </Card>
 
                   {/* Enter Bet Amounts */}
-                  <Card className="bg-fortune-card border border-border/60 py-3 gap-2">
+                  <Card className="bg-fortune-card border border-border/60 py-0 mt-2">
                     <CardContent className="px-3 py-1 space-y-1">
-                      <h3 className="font-extrabold text-sm text-foreground">ENTER YOUR BET AMOUNT</h3>
-                      <div className="grid grid-cols-1 gap-2">
+                      <h3 className="font-extrabold text-[11px] text-foreground">ENTER YOUR BET AMOUNT</h3>
+                      <div className="grid grid-cols-1 gap-1.5">
                         {config.games.map((game: { id: string; name: string; presets: string[] }, index: number) => {
                           const amount = betAmounts[game.id] || ''
                           let isDisabled = false;
@@ -1360,35 +1425,50 @@ export function Pick2DoublePage() {
                           }
 
                           return (
-                            <div key={game.id} className="flex flex-col space-y-1.5">
+                            <div key={game.id} className="flex flex-col space-y-0.5">
                               <span className={`text-[10px] font-bold text-center ${isDisabled ? 'text-muted-foreground/50' : 'text-foreground'}`}>
                                 {game.name}
                               </span>
-                              <div className={`flex items-center bg-[#0d0d0d] border rounded-md py-1.5 px-2 transition-all ${isDisabled ? 'border-primary/20 opacity-40 cursor-not-allowed' : 'border-primary/50'}`}>
-                                <span className="text-muted-foreground text-sm font-bold mr-1">$</span>
-                                <input
-                                  type="number"
-                                  placeholder="0.00"
-                                  value={amount}
+                              <div className="flex gap-2 items-stretch">
+                                <div className={`flex-1 flex items-center bg-[#0d0d0d] border rounded-md py-1 px-1.5 transition-all ${isDisabled ? 'border-primary/20 opacity-40 cursor-not-allowed' : 'border-primary/50'}`}>
+                                  <span className="text-muted-foreground text-xs font-bold mr-1">$</span>
+                                  <input
+                                    type="text"
+                                    inputMode="none"
+                                    readOnly
+                                    placeholder="0.00"
+                                    value={amount}
+                                    disabled={isDisabled}
+                                    onClick={(e) => {
+                                      if (!isDisabled) {
+                                        e.preventDefault();
+                                        if (!selectedNumber || !selectedNumber2) {
+                                          showAlert('Please select draw time(s) and bet number(s) first.');
+                                          return;
+                                        }
+                                        setTempBetAmount(betAmounts[game.id] || '');
+                                        setEditingGameAmount(game.id);
+                                      }
+                                    }}
+                                    className={`bg-transparent w-full outline-none text-xs font-bold cursor-pointer ${isDisabled ? 'text-muted-foreground cursor-not-allowed' : 'text-foreground'}`}
+                                  />
+                                </div>
+                                <button
+                                  type="button"
                                   disabled={isDisabled}
-                                  onChange={(e) => updateBetAmount(game.id, e.target.value)}
-                                  className={`bg-transparent w-full outline-none text-sm font-bold ${isDisabled ? 'text-muted-foreground cursor-not-allowed' : 'text-foreground'}`}
-                                />
+                                  onClick={() => {
+                                    if (!selectedNumber || !selectedNumber2) {
+                                      showAlert('Please select draw time(s) and bet number(s) first.')
+                                      return
+                                    }
+                                    setTempBetAmount(betAmounts[game.id] || '')
+                                    setEditingGameAmount(game.id)
+                                  }}
+                                  className={`px-8 py-1 text-[10px] font-bold rounded-md flex items-center justify-center gap-1 transition-all shrink-0 pick-2-amount-btn ${isDisabled
+                                    ? 'add-sub-btn-disabled'
+                                    : 'add-sub-btn-gold'}`}
+                                >+ ADD</button>
                               </div>
-                              <button
-                                type="button"
-                                disabled={isDisabled}
-                                onClick={() => {
-                                  if (!selectedNumber || !selectedNumber2) {
-                                    showAlert('Please select draw time(s) and bet number(s) first.')
-                                    return
-                                  }
-                                  setEditingGameAmount(game.id)
-                                }}
-                                className={`rounded-md py-1.5 text-[10px] font-bold flex items-center justify-center gap-1 transition-all ${isDisabled
-                                  ? 'add-sub-btn-disabled'
-                                  : 'add-sub-btn-gold'}`}
-                              >+ ADD</button>
                             </div>
                           )
                         })}
@@ -1397,7 +1477,7 @@ export function Pick2DoublePage() {
                   </Card>
 
                   {/* Fixed Bottom Action Buttons */}
-                  <div className="fixed bottom-[80px] left-4 right-4 sm:left-6 sm:right-6 z-40 bg-[#0c0c0c]/95 backdrop-blur-xl border border-border/40 rounded-xl shadow-[0_-10px_30px_rgba(0,0,0,0.8)] p-3 flex flex-col gap-2 animate-slideUp">
+                  <div className="fixed bottom-[65px] sm:bottom-[80px] left-3 right-3 sm:left-6 sm:right-6 z-40 bg-[#0c0c0c]/95 backdrop-blur-xl border border-border/40 rounded-xl shadow-[0_-10px_30px_rgba(0,0,0,0.8)] p-2 sm:p-3 flex flex-col gap-1.5 sm:gap-2 animate-slideUp">
                     <div className="flex gap-2">
                       <Button
                         type="button"
@@ -1433,7 +1513,7 @@ export function Pick2DoublePage() {
 
                         <div className="bg-[#0d0d0d] border border-primary/30 rounded-xl px-4 py-3 text-lg font-bold text-primary mb-4 flex items-center shadow-inner">
                           <span className="text-primary/70 mr-2">$</span>
-                          {betAmounts[editingGameAmount] || '0.00'}
+                          {tempBetAmount || '0.00'}
                         </div>
 
                         <div className="flex gap-2 mb-4">
@@ -1441,7 +1521,7 @@ export function Pick2DoublePage() {
                             <button
                               key={val}
                               type="button"
-                              onClick={() => updateBetAmount(editingGameAmount, val)}
+                              onClick={() => setTempBetAmount(val)}
                               className="px-3 py-1.5 bg-[#0d0d0d] border border-primary/30 text-foreground font-bold rounded-lg text-[10px] hover:border-primary transition-colors"
                             >
                               $ {val}
@@ -1449,27 +1529,51 @@ export function Pick2DoublePage() {
                           ))}
                         </div>
 
-                        <div className="grid grid-cols-4 gap-1.5 mb-5">
-                          <button onClick={() => updateBetAmount(editingGameAmount, (betAmounts[editingGameAmount] || '') + '1')} className="bg-transparent border border-neutral-800 rounded-xl text-lg font-bold text-foreground py-3 hover:bg-neutral-900 transition-colors">1</button>
-                          <button onClick={() => updateBetAmount(editingGameAmount, (betAmounts[editingGameAmount] || '') + '2')} className="bg-transparent border border-neutral-800 rounded-xl text-lg font-bold text-foreground py-3 hover:bg-neutral-900 transition-colors">2</button>
-                          <button onClick={() => updateBetAmount(editingGameAmount, (betAmounts[editingGameAmount] || '') + '3')} className="bg-transparent border border-neutral-800 rounded-xl text-lg font-bold text-foreground py-3 hover:bg-neutral-900 transition-colors">3</button>
-                          <button onClick={() => updateBetAmount(editingGameAmount, (betAmounts[editingGameAmount] || '') + (betAmounts[editingGameAmount]?.includes('.') ? '' : '.'))} className="bg-transparent border border-neutral-800 rounded-xl text-2xl font-bold text-foreground py-3 row-span-2 hover:bg-neutral-900 transition-colors">.</button>
+                        {(() => {
+                          const handleKeypadPress = (val: string) => {
+                            let newVal = tempBetAmount;
+                            if (val === 'clear') {
+                              newVal = '';
+                            } else if (val === '.') {
+                              if (!newVal.includes('.')) newVal += '.';
+                            } else {
+                              newVal += val;
+                            }
 
-                          <button onClick={() => updateBetAmount(editingGameAmount, (betAmounts[editingGameAmount] || '') + '4')} className="bg-transparent border border-neutral-800 rounded-xl text-lg font-bold text-foreground py-3 hover:bg-neutral-900 transition-colors">4</button>
-                          <button onClick={() => updateBetAmount(editingGameAmount, (betAmounts[editingGameAmount] || '') + '5')} className="bg-transparent border border-neutral-800 rounded-xl text-lg font-bold text-foreground py-3 hover:bg-neutral-900 transition-colors">5</button>
-                          <button onClick={() => updateBetAmount(editingGameAmount, (betAmounts[editingGameAmount] || '') + '6')} className="bg-transparent border border-neutral-800 rounded-xl text-lg font-bold text-foreground py-3 hover:bg-neutral-900 transition-colors">6</button>
+                            const game = config.games.find((g: any) => g.id === editingGameAmount);
+                            if (game?.presets && game.presets.length > 0) {
+                              const maxAllowed = Math.max(...game.presets.map(Number));
+                              if (newVal !== '' && parseFloat(newVal) > maxAllowed) {
+                                newVal = maxAllowed.toString();
+                              }
+                            }
+                            setTempBetAmount(newVal);
+                          };
 
-                          <button onClick={() => updateBetAmount(editingGameAmount, (betAmounts[editingGameAmount] || '') + '7')} className="bg-transparent border border-neutral-800 rounded-xl text-lg font-bold text-foreground py-3 hover:bg-neutral-900 transition-colors">7</button>
-                          <button onClick={() => updateBetAmount(editingGameAmount, (betAmounts[editingGameAmount] || '') + '8')} className="bg-transparent border border-neutral-800 rounded-xl text-lg font-bold text-foreground py-3 hover:bg-neutral-900 transition-colors">8</button>
-                          <button onClick={() => updateBetAmount(editingGameAmount, (betAmounts[editingGameAmount] || '') + '9')} className="bg-transparent border border-neutral-800 rounded-xl text-lg font-bold text-foreground py-3 hover:bg-neutral-900 transition-colors">9</button>
-                          <button onClick={() => updateBetAmount(editingGameAmount, '')} className="bg-transparent border border-neutral-800 rounded-xl text-xs font-bold text-red-400 py-3 row-span-2 hover:bg-neutral-900 transition-colors">Clear</button>
+                          return (
+                            <div className="grid grid-cols-4 gap-1.5 mb-5">
+                              <button onClick={() => handleKeypadPress('1')} className="bg-transparent border border-neutral-800 rounded-xl text-lg font-bold text-foreground py-3 hover:bg-neutral-900 transition-colors">1</button>
+                              <button onClick={() => handleKeypadPress('2')} className="bg-transparent border border-neutral-800 rounded-xl text-lg font-bold text-foreground py-3 hover:bg-neutral-900 transition-colors">2</button>
+                              <button onClick={() => handleKeypadPress('3')} className="bg-transparent border border-neutral-800 rounded-xl text-lg font-bold text-foreground py-3 hover:bg-neutral-900 transition-colors">3</button>
+                              <button onClick={() => handleKeypadPress('.')} className="bg-transparent border border-neutral-800 rounded-xl text-2xl font-bold text-foreground py-3 row-span-2 hover:bg-neutral-900 transition-colors">.</button>
 
-                          <button onClick={() => updateBetAmount(editingGameAmount, (betAmounts[editingGameAmount] || '') + '0')} className="bg-transparent border border-neutral-800 rounded-xl text-lg font-bold text-foreground py-3 col-span-3 hover:bg-neutral-900 transition-colors">0</button>
-                        </div>
+                              <button onClick={() => handleKeypadPress('4')} className="bg-transparent border border-neutral-800 rounded-xl text-lg font-bold text-foreground py-3 hover:bg-neutral-900 transition-colors">4</button>
+                              <button onClick={() => handleKeypadPress('5')} className="bg-transparent border border-neutral-800 rounded-xl text-lg font-bold text-foreground py-3 hover:bg-neutral-900 transition-colors">5</button>
+                              <button onClick={() => handleKeypadPress('6')} className="bg-transparent border border-neutral-800 rounded-xl text-lg font-bold text-foreground py-3 hover:bg-neutral-900 transition-colors">6</button>
+
+                              <button onClick={() => handleKeypadPress('7')} className="bg-transparent border border-neutral-800 rounded-xl text-lg font-bold text-foreground py-3 hover:bg-neutral-900 transition-colors">7</button>
+                              <button onClick={() => handleKeypadPress('8')} className="bg-transparent border border-neutral-800 rounded-xl text-lg font-bold text-foreground py-3 hover:bg-neutral-900 transition-colors">8</button>
+                              <button onClick={() => handleKeypadPress('9')} className="bg-transparent border border-neutral-800 rounded-xl text-lg font-bold text-foreground py-3 hover:bg-neutral-900 transition-colors">9</button>
+                              <button onClick={() => handleKeypadPress('clear')} className="bg-transparent border border-neutral-800 rounded-xl text-xs font-bold text-red-400 py-3 row-span-2 hover:bg-neutral-900 transition-colors">Clear</button>
+
+                              <button onClick={() => handleKeypadPress('0')} className="bg-transparent border border-neutral-800 rounded-xl text-lg font-bold text-foreground py-3 col-span-3 hover:bg-neutral-900 transition-colors">0</button>
+                            </div>
+                          );
+                        })()}
 
                         <div className="flex justify-between items-center gap-3">
                           <button type="button" onClick={() => setEditingGameAmount(null)} className="w-1/2 bg-transparent text-muted-foreground text-xs hover:text-foreground font-extrabold pb-1">Cancel</button>
-                          <button type="button" onClick={() => setEditingGameAmount(null)} className="w-1/2 bet-add-btn-green text-fortune-navy text-sm font-bold py-3.5 rounded-xl gold-glow transition-all">Done</button>
+                          <button type="button" onClick={() => { updateBetAmount(editingGameAmount, tempBetAmount); setEditingGameAmount(null); }} className="w-1/2 bet-add-btn-green text-fortune-navy text-sm font-bold py-3.5 rounded-xl gold-glow transition-all">Done</button>
                         </div>
                       </div>
                     </div>
@@ -1543,7 +1647,7 @@ export function Pick2DoublePage() {
                                                 <span className="font-bold text-foreground truncate">{item.gameName}</span>
                                               </div>
                                               <span className="text-muted-foreground w-[25%] text-left font-medium">
-                                                {time.includes(',') ? time.split(',')[1].trim() : formatDrawTimeToLocal(time).display.split(' ')[0]}
+                                                {time.includes(',') ? time.split(',')[1].trim() : formatDrawTimeToLocal(time).display.split(' (')[0]}
                                               </span>
                                               <span className="font-extrabold text-foreground w-[30%] text-right pr-5">
                                                 $ {item.amount.toFixed(2)}
@@ -1575,10 +1679,7 @@ export function Pick2DoublePage() {
                             </Button>
                             <Button
                               disabled={cart.length === 0 || checkoutLoading}
-                              onClick={() => {
-                                setShowCartModal(false);
-                                handleCheckout();
-                              }}
+                              onClick={handleCheckout}
                               className={`flex-[1.2] h-[54px] font-extrabold text-[15px] uppercase tracking-wider rounded-lg transition-all ${cart.length === 0 || checkoutLoading
                                 ? 'bg-muted border border-border text-muted-foreground cursor-not-allowed'
                                 : 'bet-add-btn-green'
@@ -1660,9 +1761,10 @@ export function Pick2DoublePage() {
             <CardContent className="p-8 space-y-6">
               <h2 className="text-3xl font-extrabold tracking-tight text-foreground">How to Play {config.name}</h2>
               {howToPlayData ? (
-                <div className="text-muted-foreground text-base whitespace-pre-wrap leading-relaxed">
-                  {howToPlayData}
-                </div>
+                <div
+                  className="text-muted-foreground text-base whitespace-pre-wrap leading-relaxed how-to-play-content"
+                  dangerouslySetInnerHTML={{ __html: howToPlayData }}
+                />
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-4">
                   {[
@@ -1686,6 +1788,14 @@ export function Pick2DoublePage() {
 
         {/* SOLD OUT */}
         {/* SOLD OUT */}
+        {activeTab === 'recent' && (
+          <RecentDrawsTab
+            lotteryId={lotteryId || '1'}
+            isMonstaEnabled={priceData?.customer_monstaball !== false && Boolean(config.games?.some((g: any) => g.name.toLowerCase().includes('monsta')))}
+            isMegaEnabled={Boolean(config.games?.some((g: any) => g.name.toLowerCase().includes('mega')))}
+          />
+        )}
+
         {activeTab === 'soldout' && (
           <Card className="lottery-card-container">
             <CardContent className="p-8">
@@ -1729,8 +1839,8 @@ export function Pick2DoublePage() {
                             <div
                               key={item.ticket_number}
                               className={`p-3 border rounded-xl flex flex-col items-center justify-between text-center transition-all bg-[#0a0a0a] ${isSoldOut
-                                  ? 'border-red-500/30 hover:border-red-500/50'
-                                  : 'border-border/60 hover:border-primary/40'
+                                ? 'border-red-500/30 hover:border-red-500/50'
+                                : 'border-border/60 hover:border-primary/40'
                                 }`}
                             >
                               <span className={`text-base font-black ${isSoldOut ? 'text-red-400' : 'text-foreground'}`}>
@@ -1758,8 +1868,8 @@ export function Pick2DoublePage() {
                             <div
                               key={item.ticket_number}
                               className={`p-3 border rounded-xl flex flex-col items-center justify-between text-center transition-all bg-[#0a0a0a] ${isSoldOut
-                                  ? 'border-red-500/30 hover:border-red-500/50'
-                                  : 'border-border/60 hover:border-primary/40'
+                                ? 'border-red-500/30 hover:border-red-500/50'
+                                : 'border-border/60 hover:border-primary/40'
                                 }`}
                             >
                               <span className={`text-base font-black ${isSoldOut ? 'text-red-400' : 'text-foreground'}`}>
@@ -1787,8 +1897,8 @@ export function Pick2DoublePage() {
         <div className="fixed inset-0 bg-black/80 backdrop-blur-md z-[110] flex items-center justify-center p-4">
           <Card className="max-w-sm w-full bg-fortune-card border border-primary/30 rounded-2xl overflow-hidden shadow-2xl animate-fadeIn">
             <CardContent className="p-6 text-center space-y-4">
-              <div className="w-12 h-12 bg-primary/10 border border-primary/30 rounded-full flex items-center justify-center mx-auto text-primary text-xl">
-                ℹ
+              <div className="w-12 h-12 bg-primary/10 border border-primary/30 rounded-full flex items-center justify-center mx-auto text-primary shadow-[0_0_15px_rgba(224,172,44,0.15)]">
+                <Info className="size-6 text-primary" strokeWidth={2.5} />
               </div>
               <p className="text-foreground text-sm font-semibold leading-relaxed">
                 {alertModal.message}

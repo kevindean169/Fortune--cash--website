@@ -84,7 +84,7 @@ export function PickGamePage({ gameId, navigate }: PickGamePageProps) {
   }
 
   return (
-    <div className="min-h-screen py-12">
+    <div className="min-h-0 py-4 md:py-12">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Header */}
         <div className="mb-10">
@@ -97,7 +97,7 @@ export function PickGamePage({ gameId, navigate }: PickGamePageProps) {
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="flex items-center gap-3">
               {game.id === 'pick-2-single' || game.id === 'pick-2-double' ? (
-                <img src="/pick2_logo.png?v=5" alt={game.name} className="w-12 h-12 object-contain" />
+                <img src={game.id === 'pick-2-single' ? "/lachica_bigpot.png" : "/pick2_double.png?v=6"} alt={game.name} className="w-16 h-16 -m-2 object-contain" />
               ) : (
                 <span className="text-4xl">{game.icon}</span>
               )}
@@ -294,7 +294,7 @@ export function PickGamePage({ gameId, navigate }: PickGamePageProps) {
                   <div className="flex items-center justify-between mb-3">
                     <div className="flex items-center gap-2">
                       {game.id === 'pick-2-single' || game.id === 'pick-2-double' ? (
-                        <img src="/pick2_logo.png?v=5" alt={game.name} className="w-6 h-6 object-contain" />
+                        <img src={game.id === 'pick-2-single' ? "/lachica_bigpot.png" : "/pick2_double.png?v=6"} alt={game.name} className="w-8 h-8 -m-1 object-contain" />
                       ) : (
                         <span className="text-xl">{game.icon}</span>
                       )}

@@ -7,19 +7,26 @@ import { fetchResults, type ApiDrawResult } from '@/lib/fortuneApi'
 const tabs = [
   { id: 'cashpot', name: 'Cashpot', apiType: 'cashpot' },
   { id: 'moneytime', name: 'Money Time', apiType: 'money-time' },
-  { id: 'pick2single', name: 'Pick 2 Single', apiType: 'pick2-single' },
+  { id: 'pick2single', name: 'LaChica BIGPOT', apiType: 'pick2-single' },
   { id: 'pick2double', name: 'Pick 2 Double', apiType: 'pick2-double' },
+  { id: 'pick3', name: 'Pick 3', apiType: 'pick3' },
+  { id: 'pick4', name: 'Pick 4', apiType: 'pick4' },
 ]
 
 const getTabIcon = (id: string) => {
   switch (id) {
     case 'cashpot':
-      return <img src="/cashpot_logo.png?v=5" alt="Cashpot" className="w-9 h-9 object-contain" />
+      return <img src="/cashpot_logo.png?v=6" alt="Cashpot" className="w-12 h-12 -m-1.5 object-contain" />
     case 'moneytime':
-      return <img src="/moneytime_logo.png?v=5" alt="Money Time" className="w-9 h-9 object-contain" />
+      return <img src="/moneytime_logo.png?v=6" alt="Money Time" className="w-12 h-12 -m-1.5 object-contain" />
     case 'pick2single':
+      return <img src="/lachica_bigpot.png" alt="LaChica BIGPOT" className="w-12 h-12 -m-1.5 object-contain" />
     case 'pick2double':
-      return <img src="/pick2_logo.png?v=5" alt="Pick 2" className="w-9 h-9 object-contain" />
+      return <img src="/pick2_double.png?v=6" alt="Pick 2 Double" className="w-12 h-12 -m-1.5 object-contain" />
+    case 'pick3':
+      return <img src="/pick3_logo.png" alt="Pick 3" className="w-12 h-12 -m-1.5 object-contain" />
+    case 'pick4':
+      return <img src="/pick4_logo.png" alt="Pick 4" className="w-12 h-12 -m-1.5 object-contain" />
     default:
       return null
   }
@@ -72,7 +79,7 @@ export function ResultsPage() {
   }
 
   return (
-    <div className="min-h-screen py-12">
+    <div className="py-12">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="mb-8">
           <button onClick={() => navigate('home')} className="text-primary hover:underline text-sm font-bold mb-4 inline-block">
@@ -90,8 +97,8 @@ export function ResultsPage() {
               key={tab.id}
               onClick={() => handleTabChange(tab.id)}
               className={`px-4 py-2 rounded-lg font-bold text-sm transition-all border flex items-center gap-2.5 ${activeTab === tab.id
-                  ? 'gold-gradient shadow-md'
-                  : 'bg-fortune-card border-border text-muted-foreground hover:border-primary/40 hover:text-foreground'
+                ? 'gold-gradient shadow-md'
+                : 'bg-fortune-card border-border text-muted-foreground hover:border-primary/40 hover:text-foreground'
                 }`}
             >
               {getTabIcon(tab.id)}
@@ -101,7 +108,35 @@ export function ResultsPage() {
         </div>
 
         {loading ? (
-          <div className="py-16 text-center text-muted-foreground">Loading results...</div>
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 mb-10">
+            {Array(6).fill(0).map((_, i) => (
+              <Card
+                key={`skeleton-${i}`}
+                className="bg-[#0c0c0c] border border-white/5 animate-pulse"
+              >
+                <CardContent className="p-5">
+                  <div className="flex justify-between items-start mb-4 gap-3">
+                    <div className="space-y-2 w-full">
+                      <div className="h-5 w-24 bg-white/5 rounded" />
+                      <div className="h-3 w-32 bg-white/5 rounded" />
+                      <div className="h-3 w-20 bg-white/5 rounded" />
+                    </div>
+                    <div className="h-6 w-16 bg-white/5 rounded" />
+                  </div>
+                  <div className="flex items-center justify-between mt-2 pt-4 border-t border-white/5 gap-4">
+                    <div className="flex items-center gap-2">
+                      <div className="size-12 rounded-full bg-white/5" />
+                      <div className="size-12 rounded-full bg-white/5" />
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <div className="size-10 rounded-full bg-white/5" />
+                      <div className="size-10 rounded-full bg-white/5" />
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
         ) : error ? (
           <div className="py-16 text-center text-red-400">{error}</div>
         ) : results.length === 0 ? (
@@ -110,8 +145,23 @@ export function ResultsPage() {
           <>
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 mb-10">
               {results.map((result, i) => {
-                const isDouble = result.numbers.length > 1
                 const hasMegaMonsta = Boolean(result.megaball || result.monstaball)
+                const isPick2Single =
+                  activeTab === 'pick2single' ||
+                  result.lottery_name.toLowerCase().includes('pick 2 single') ||
+                  result.lottery_name.toLowerCase().includes('pick-2-single') ||
+                  result.lottery_name.toLowerCase().includes('pick2single') ||
+                  result.lottery_name.toLowerCase().includes('lachica')
+
+                const lotteryName = isPick2Single ? 'LaChica BIGPOT' : result.lottery_name
+
+                const hideTag =
+                  ['cashpot', 'moneytime', 'pick2single'].includes(activeTab) ||
+                  isPick2Single ||
+                  result.lottery_name.toLowerCase().includes('cashpot') ||
+                  result.lottery_name.toLowerCase().includes('money time')
+
+                const tagLabel = !hideTag ? (result.game_label || (activeTab === 'pick2double' ? 'Double' : '')) : ''
 
                 return (
                   <Card
@@ -124,11 +174,13 @@ export function ResultsPage() {
                         <div>
                           <span className="font-extrabold text-lg text-foreground">{result.draw_no ? `${result.draw_no}` : 'Draw Result'}</span>
                           <p className="text-[13px] text-muted-foreground mt-1">{result.draw_time}</p>
-                          <p className="text-[12px] text-primary/80 font-bold mt-1">{result.lottery_name}</p>
+                          <p className="text-[12px] text-primary/80 font-bold mt-1">{lotteryName}</p>
                         </div>
-                        <div className="bg-primary/10 text-primary px-2.5 py-1 rounded text-xs font-extrabold uppercase tracking-wider">
-                          {result.game_label || (isDouble ? 'Double' : 'Single')}
-                        </div>
+                        {tagLabel && (
+                          <div className="bg-primary/10 text-primary px-2.5 py-1 rounded text-xs font-extrabold uppercase tracking-wider">
+                            {tagLabel}
+                          </div>
+                        )}
                       </div>
 
                       <div className="flex items-center justify-between mt-2 pt-4 border-t border-border/50 gap-4">

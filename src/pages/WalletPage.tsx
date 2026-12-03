@@ -7,8 +7,8 @@ import {
 import { useAuth } from '@/context/AuthContext'
 import { formatUsd } from '@/lib/currency'
 
-const BASE_URL = import.meta.env.VITE_AUTH_API_URL || 'http://node.rglabs.net:3603/api/v1'
-const APP_KEY = import.meta.env.VITE_AUTH_API_KEY || 'c326d53a97bc32972cc7de9d4f03d27845efc9a81d8f1e7af347f3da42cbd52e'
+const BASE_URL = import.meta.env.VITE_AUTH_API_URL || 'https://api.moneytimeja.com/api/v1'
+const APP_KEY = import.meta.env.VITE_AUTH_API_KEY || '3f8a178ff8b15c4255dfa95cc85b41b29ff5fec509f8f56ce5bb1529ea8ab794'
 
 interface Transaction {
   id: string
@@ -35,9 +35,13 @@ const TX_ICONS: Record<string, React.ReactNode> = {
   purchase: <Ticket className="size-4 text-muted-foreground" />,
 }
 
+import { WithdrawalDialog } from '@/components/wallet/WithdrawalDialog'
+import { Button } from '@/components/ui/button'
+
 export function WalletPage() {
   const { accessToken, walletBalance, fetchWallet } = useAuth()
   const [txFilter, setTxFilter] = useState('all')
+  const [isWithdrawalOpen, setIsWithdrawalOpen] = useState(false)
 
   const [summary, setSummary] = useState<FinancialSummary>({
     total_deposited: 0,
@@ -102,45 +106,62 @@ export function WalletPage() {
     }
   }
 
+  const handleWithdrawalSuccess = () => {
+    loadWalletData()
+    loadTransactions()
+  }
+
   return (
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 max-w-4xl mx-auto">
       {/* Header */}
-      <div className="mb-6 md:mb-10">
-        <h1 className="text-3xl md:text-4xl font-extrabold tracking-tight mb-2">
-          <span className="gold-text">Wallet</span> &amp; Transactions
-        </h1>
-        <p className="text-muted-foreground text-sm md:text-base">Manage your funds securely</p>
+      <div className="mb-6 md:mb-10 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <h1 className="text-2xl sm:text-3xl md:text-4xl font-extrabold tracking-tight mb-1 sm:mb-2">
+            <span className="gold-text">Wallet</span> &amp; Transactions
+          </h1>
+          <p className="text-muted-foreground text-sm md:text-base">Manage your funds securely</p>
+        </div>
+        <Button 
+          onClick={() => setIsWithdrawalOpen(true)}
+          className="bg-amber-500 hover:bg-amber-600 text-amber-950 font-bold w-full sm:w-auto"
+        >
+          <ArrowDownLeft className="size-4 mr-2" />
+          Withdraw Funds
+        </Button>
       </div>
 
       <div className="space-y-5">
         {/* Balance Card */}
         <Card className="relative overflow-hidden bg-gradient-to-br from-fortune-blue/20 to-fortune-card border-fortune-blue/30">
-          <CardContent className="p-6 md:p-8">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
-              <div className="flex items-center gap-4">
-                <div className="size-12 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center shrink-0">
-                  <Wallet className="size-6 text-primary" />
+          <CardContent className="p-5 sm:p-6 md:p-8">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5 sm:gap-6">
+              <div className="flex items-center gap-3.5 sm:gap-4">
+                <div className="size-11 sm:size-12 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center shrink-0">
+                  <Wallet className="size-5 sm:size-6 text-primary" />
                 </div>
                 <div>
                   <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wider mb-0.5">Available Balance</p>
-                  <p className="text-3xl md:text-4.5xl font-black text-primary tracking-tight tabular-nums">
+                  <p className="text-2xl sm:text-3xl lg:text-4xl font-black text-primary tracking-tight tabular-nums">
                     {formatUsd(walletBalance)}
                   </p>
                 </div>
               </div>
 
-              <div className="flex items-center gap-3.5 bg-muted/30 border border-border/40 rounded-2xl px-5 py-3.5 shrink-0 sm:min-w-[200px]">
-                <div className="size-9 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center shrink-0">
-                  <Plus className="size-4 text-primary" />
-                </div>
-                <div>
-                  <p className="text-[10px] text-muted-foreground uppercase font-black tracking-widest leading-none mb-1.5">Total Deposited</p>
-                  <p className="text-lg font-black text-white tabular-nums">{formatUsd(summary.total_deposited)}</p>
+              <div className="flex flex-col gap-3">
+                <div className="flex items-center gap-3.5 bg-muted/30 border border-border/40 rounded-2xl px-5 py-3.5 shrink-0 sm:min-w-[200px]">
+                  <div className="size-9 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center shrink-0">
+                    <Plus className="size-4 text-primary" />
+                  </div>
+                  <div>
+                    <p className="text-[10px] text-muted-foreground uppercase font-black tracking-widest leading-none mb-1.5">Total Deposited</p>
+                    <p className="text-lg font-black text-white tabular-nums">{formatUsd(summary.total_deposited)}</p>
+                  </div>
                 </div>
               </div>
             </div>
           </CardContent>
         </Card>
+
 
         {/* Transaction History */}
         <Card className="bg-fortune-card border-border">
@@ -203,6 +224,12 @@ export function WalletPage() {
           </CardContent>
         </Card>
       </div>
+
+      <WithdrawalDialog 
+        open={isWithdrawalOpen} 
+        onOpenChange={setIsWithdrawalOpen} 
+        onSuccess={handleWithdrawalSuccess} 
+      />
     </div>
   )
 }

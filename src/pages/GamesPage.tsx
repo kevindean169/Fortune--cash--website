@@ -68,7 +68,7 @@ const gameDetails = {
 
 export function GamesPage({ navigate }: GamesPageProps) {
   return (
-    <div className="min-h-screen py-12">
+    <div className="py-12">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Header */}
         <div className="text-center mb-14">
@@ -90,12 +90,19 @@ export function GamesPage({ navigate }: GamesPageProps) {
             const getGameLogoSrc = (id: string) => {
               switch (id) {
                 case 'cashpot':
-                  return '/cashpot_logo.png?v=5'
+                  return '/cashpot_logo.png?v=6'
                 case 'money-time':
-                  return '/moneytime_logo.png?v=5'
+                  return '/moneytime_logo.png?v=6'
                 case 'pick-2-single':
+                  return '/lachica_bigpot.png'
                 case 'pick-2-double':
-                  return '/pick2_logo.png?v=5'
+                  return '/pick2_double.png?v=6'
+                case 'pick-3':
+                  return '/pick3_logo.png'
+                case 'pick-4':
+                  return '/pick4_logo.png'
+                case 'pick-lottery':
+                  return '/pick3_pick4_logo.png'
                 default:
                   return null
               }
@@ -113,7 +120,7 @@ export function GamesPage({ navigate }: GamesPageProps) {
                     <div className="flex items-start justify-between mb-4">
                       <div className="flex items-center gap-3">
                         {logoSrc ? (
-                          <img src={logoSrc} alt={game.name} className="w-12 h-12 object-contain" />
+                          <img src={logoSrc} alt={game.name} className="w-16 h-16 -m-2 object-contain" />
                         ) : (
                           <div className="text-4xl">{game.icon}</div>
                         )}

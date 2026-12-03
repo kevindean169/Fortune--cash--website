@@ -22,9 +22,6 @@ export function Footer() {
               <div className="flex items-center gap-1.5 rounded-md border border-border/50 px-2 py-1 text-xs text-muted-foreground">
                 <Lock className="size-3 text-primary" /> SSL Secured
               </div>
-              <div className="flex items-center gap-1.5 rounded-md border border-border/50 px-2 py-1 text-xs text-muted-foreground">
-                <ShieldCheck className="size-3 text-emerald-500" /> Licensed
-              </div>
             </div>
           </div>
 
@@ -33,10 +30,11 @@ export function Footer() {
             <h3 className="text-sm font-semibold text-foreground mb-4 tracking-wide uppercase">Lotteries</h3>
             <ul className="space-y-2.5">
               {[
-                { id: 'cashpot' as PageId, label: 'Cashpot', logo: '/cashpot_logo.png?v=5' },
-                { id: 'money-time' as PageId, label: 'Money Time', logo: '/moneytime_logo.png?v=5' },
-                { id: 'pick-2-single' as PageId, label: 'Pick 2 Single', logo: '/pick2_logo.png?v=5' },
-                { id: 'pick-2-double' as PageId, label: 'Pick 2 Double', logo: '/pick2_logo.png?v=5' },
+                { id: 'cashpot' as PageId, label: 'Cashpot', logo: '/cashpot_logo.png?v=6' },
+                { id: 'money-time' as PageId, label: 'Money Time', logo: '/moneytime_logo.png?v=6' },
+                { id: 'pick-2-single' as PageId, label: 'LaChica BIGPOT', logo: '/lachica_bigpot.png' },
+                { id: 'pick-2-double' as PageId, label: 'Pick 2 Double', logo: '/pick2_double.png?v=6' },
+                { id: 'pick-lottery' as PageId, label: 'Pick 3 & Pick 4', logo: '/pick3_pick4_logo.png' },
               ].map(g => (
                 <li key={g.id}>
                   <Link 

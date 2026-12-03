@@ -28,8 +28,9 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
 
-const BASE_URL = import.meta.env.VITE_AUTH_API_URL || 'http://node.rglabs.net:3603/api/v1'
-const APP_KEY = import.meta.env.VITE_AUTH_API_KEY || 'c326d53a97bc32972cc7de9d4f03d27845efc9a81d8f1e7af347f3da42cbd52e'
+const BASE_URL = import.meta.env.VITE_AUTH_API_URL || 'https://api.moneytimeja.com/api/v1'
+const API_BASE_URL = (import.meta.env.VITE_API_URL || 'https://fortunescash.com').replace(/\/$/, '')
+const APP_KEY = import.meta.env.VITE_AUTH_API_KEY || '3f8a178ff8b15c4255dfa95cc85b41b29ff5fec509f8f56ce5bb1529ea8ab794'
 const SESSION_EXPIRED_MESSAGE = 'Session expired. Please log in again.'
 
 function clearStoredAuth() {
@@ -81,10 +82,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const params = new URLSearchParams(window.location.search)
       const urlToken = params.get('token') || params.get('accessToken')
 
-      let tokenToUse = urlToken
+      let tokenToUse = null
       let userToUse = null
 
       if (urlToken) {
+        console.log('Detected auto-login token in URL, validating...')
         try {
           const res = await fetch(`${BASE_URL}/auth/me`, {
             headers: {
@@ -96,12 +98,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             const resData = await res.json()
             if (resData.success && resData.data) {
               userToUse = resData.data
+              tokenToUse = urlToken
               localStorage.setItem('fortune_user', JSON.stringify(userToUse))
               localStorage.setItem('fortune_access_token', urlToken)
+              console.log('Auto-login successful for user:', userToUse.username)
+            } else {
+              console.error('URL token validation failed on server:', resData.message || 'No success status')
+              setError('Auto-login failed: ' + (resData.message || 'Invalid token response'))
             }
+          } else {
+            const errText = await res.text().catch(() => 'No response body')
+            console.error('URL token validation HTTP error:', res.status, errText)
+            setError(`Auto-login HTTP error ${res.status}: ${errText}`)
           }
-        } catch (err) {
+        } catch (err: any) {
           console.error('Error fetching user info using URL token:', err)
+          setError('Auto-login network error: ' + (err.message || err))
         }
 
         // Clean URL parameter so token doesn't leak or stay in address bar
@@ -125,6 +137,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             userToUse = JSON.parse(storedUser)
             tokenToUse = storedToken
           } catch (e) {
+            console.error('Stale auth data in localStorage, clearing...')
             clearSession(false)
           }
         }
@@ -155,7 +168,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const response = await originalFetch(...args)
       const [input, init] = args
 
-      if (accessToken && requestHasAuthorization(input, init) && (response.status === 401 || response.status === 403)) {
+      // Get request URL safely
+      const url = typeof input === 'string'
+        ? input
+        : input instanceof URL
+          ? input.toString()
+          : input.url
+
+      // Only clear session on 401/403 if the request is actually to our core Auth API
+      if (
+        accessToken &&
+        requestHasAuthorization(input, init) &&
+        url.startsWith(BASE_URL) &&
+        (response.status === 401 || response.status === 403)
+      ) {
+        console.warn('Unauthorized request to Auth API, clearing session...')
         clearSession(true)
       }
 
@@ -166,6 +193,71 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       window.fetch = originalFetch
     }
   }, [accessToken])
+
+  const checkAndCreditTempBalance = async (userId: string, token: string) => {
+    try {
+      // 1. Check Temp Balance
+      const balanceRes = await fetch(`${API_BASE_URL}/api/customer/check-temp-balance/${userId}`, {
+        method: 'GET',
+        headers: {
+          'Accept': 'application/json',
+          'Authorization': `Bearer ${token}`
+        }
+      });
+      if (!balanceRes.ok) return;
+      const balanceData = await balanceRes.json();
+
+      if (balanceData && balanceData.status === 'success' && balanceData.exist && balanceData.balance) {
+        const amount = Number(balanceData.balance);
+        if (amount > 0) {
+          // 2. Credit Wallet
+          const creditRes = await fetch(`${BASE_URL}/games/wallet/credit`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-App-Key': APP_KEY,
+              'Authorization': `Bearer ${token}`,
+            },
+            body: JSON.stringify({
+              amount: amount,
+              gameId: 'fortune',
+              idempotencyKey: `temp-balance-${userId}-${Date.now()}`,
+              metadata: { message: "Winning balance credited" }
+            })
+          });
+
+          if (creditRes.ok) {
+            const creditData = await creditRes.json();
+            const transactionId = creditData?.data?.transactionId;
+
+            if (transactionId) {
+              // 3. Reset Temp Balance
+              const resetRes = await fetch(`${API_BASE_URL}/api/customer/reset-temp-balance/${userId}?amount=${amount}&trx=${transactionId}`, {
+                method: 'GET',
+                headers: {
+                  'Accept': 'application/json',
+                  'Authorization': `Bearer ${token}`
+                }
+              });
+
+              if (resetRes.ok) {
+                // Update wallet balance in context after all operations succeed
+                await fetchWallet(token);
+              }
+            }
+          }
+        }
+      }
+    } catch (err) {
+      console.error('Error in temp balance flow:', err);
+    }
+  };
+
+  useEffect(() => {
+    if (user?.id && accessToken) {
+      checkAndCreditTempBalance(user.id, accessToken);
+    }
+  }, [user?.id, accessToken]);
 
   const fetchWallet = async (token?: string): Promise<number> => {
     const activeToken = token || accessToken
@@ -187,10 +279,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (resData.success && resData.data) {
           // resilient check if balance is nested or direct
           const rawBalance = resData.data.balance !== undefined ? resData.data.balance : resData.data.wallet?.balance
+          const rawWinningBalance = resData.data.winningBalance !== undefined ? resData.data.winningBalance : resData.data.wallet?.winningBalance
           const balance = Number(rawBalance)
+          const winningBalance = Number(rawWinningBalance) || 0
           if (!isNaN(balance)) {
-            setWalletBalance(balance)
-            return balance
+            const totalBalance = balance + winningBalance
+            setWalletBalance(totalBalance)
+            return totalBalance
           }
         }
       }
@@ -286,7 +381,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
 
       if (wallet && wallet.balance !== undefined) {
-        setWalletBalance(Number(wallet.balance))
+        const balance = Number(wallet.balance)
+        const winningBalance = Number(wallet.winningBalance) || 0
+        setWalletBalance(isNaN(balance) ? 0 : balance + winningBalance)
       } else {
         await fetchWallet(token)
       }

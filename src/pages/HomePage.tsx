@@ -2,39 +2,14 @@ import { useState, useEffect } from 'react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
-import { Separator } from '@/components/ui/separator'
 import {
-  ArrowRight, Trophy, Zap, Clock,
-  ChevronRight, Star, TrendingUp, Play,
-  Download,
-  User, Lock, EyeOff
+  ArrowRight, Trophy, Zap,
+  Star, TrendingUp, Play,
+  User, Lock, EyeOff, ShieldCheck, CalendarDays
 } from 'lucide-react'
 import { GAMES } from '@/lib/fortune-data'
-import type { PageId } from '@/lib/fortune-data'
 import { useNavigate } from 'react-router-dom'
-
-function JackpotCounter({ value }: { value: number }) {
-  const [displayed, setDisplayed] = useState(0)
-
-  useEffect(() => {
-    const duration = 1800
-    const steps = 80
-    const increment = value / steps
-    let current = 0
-    const timer = setInterval(() => {
-      current = Math.min(current + increment, value)
-      setDisplayed(Math.floor(current))
-      if (current >= value) clearInterval(timer)
-    }, duration / steps)
-    return () => clearInterval(timer)
-  }, [value])
-
-  return (
-    <span className="tabular-nums">
-      ${displayed.toLocaleString()}
-    </span>
-  )
-}
+import { useTabManagement } from '@/context/TabManagementContext'
 
 function WhatsAppIcon({ className }: { className?: string }) {
   return (
@@ -54,18 +29,18 @@ function formatToLocalTime(isoString: string): string {
   try {
     const date = new Date(isoString);
     if (isNaN(date.getTime())) return '';
-    
+
     const day = date.getDate();
     const monthNames = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
     const month = monthNames[date.getMonth()];
     const year = date.getFullYear();
-    
+
     let hours = date.getHours();
     const minutes = date.getMinutes().toString().padStart(2, '0');
     const ampm = hours >= 12 ? 'pm' : 'am';
     hours = hours % 12;
     hours = hours ? hours : 12;
-    
+
     return `${day} ${month} ${year} ${hours}:${minutes}${ampm}`;
   } catch (e) {
     return isoString;
@@ -86,11 +61,14 @@ const getInitials = (name: any): string => {
 export function HomePage() {
   const routerNavigate = useNavigate()
   const navigate = (path: string) => routerNavigate(path === 'home' ? '/' : `/${path}`)
+  const baseUrl = import.meta.env.VITE_API_URL || ''
+  const { isTabEnabled } = useTabManagement()
 
   const [homeData, setHomeData] = useState<{
     latest_results: any[];
     recent_winners: any[];
     tonights_prizes: any[];
+    join_mobile_community_link?: string;
   } | null>(null)
   const [loading, setLoading] = useState<boolean>(true)
 
@@ -127,175 +105,196 @@ export function HomePage() {
     }
   }, [])
 
-  const parsePrizeNumber = (val: any, defaultVal: number): number => {
-    if (val === null || val === undefined) return defaultVal
-    const cleaned = String(val).replace(/[^0-9.]/g, '')
-    const num = Number(cleaned)
-    return isNaN(num) ? defaultVal : num
-  }
 
-  // Tonight's top prizes data with default fallbacks
-  const getPrizeValue = (gameType: string, defaultVal: number) => {
-    const p = homeData?.tonights_prizes?.find((x: any) => x.type === gameType || x.name === gameType)
-    return p ? parsePrizeNumber(p.top_prize, defaultVal) : defaultVal
-  }
-
-  const cashpotPrizeObj = homeData?.tonights_prizes?.find((x: any) => x.type === 'Cashpot' || x.name === 'Cashpot')
-  const cashpotPrize = cashpotPrizeObj ? parsePrizeNumber(cashpotPrizeObj.top_prize, 85000) : 85000
-
-  const cashpotBetNo = cashpotPrizeObj?.bet_no
-  const cashpotDrawTime = cashpotPrizeObj?.draw_time_human
-
-  const topPrizeSubtitle = cashpotPrizeObj?.subtitle || (
-    (cashpotBetNo && cashpotDrawTime)
-      ? `Cashpot � Bet No: ${cashpotBetNo} � ${cashpotDrawTime}`
-      : `Cashpot � Next Draw Soon`
-  )
-
-  // secondary tonight prizes
-  const secondaryPrizes = [
-    { label: 'Money Time', value: `$${getPrizeValue('Cashpot Money Time', 240000).toLocaleString()}` },
-    { label: 'Pick 2 Single', value: `$${getPrizeValue('Pick 2 Single', 120000).toLocaleString()}` },
-    { label: 'Pick 2 Double', value: `$${getPrizeValue('Pick 2 Double', 120000).toLocaleString()}` },
-  ]
 
   // latest results with fallback to local mock data
   const latestResults = homeData?.latest_results?.length
     ? homeData.latest_results.map((r: any) => {
-        const gameTypeNormalized = r.type === 'Cashpot' ? 'Cashpot' : r.type === 'Cashpot Money Time' ? 'Money Time' : r.type;
-        return {
-          game: r.name ? `${r.name} (${gameTypeNormalized})` : gameTypeNormalized,
-          date: r.draw_time ? formatToLocalTime(r.draw_time) : r.draw_time_human,
-          drawNo: r.draw_no || 0,
-          numbers: r.winning_numbers || [],
-          megaBall: r.megaball || null,
-          monstaBall: r.monstaball || null,
-          jackpot: r.jackpot || `$${Number(r.top_prize || 0).toLocaleString()}`,
-          winners: r.winners_count || 0
-        };
-      })
+      const gameTypeNormalized = r.type === 'Cashpot'
+        ? 'Cashpot'
+        : r.type === 'Cashpot Money Time'
+          ? 'Money Time'
+          : (r.type === 'Pick 2 Single' || r.type === 'pick2-single')
+            ? 'LaChica BIGPOT'
+            : r.type;
+      const rawName = (r.name === 'Pick 2 Single' || r.name === 'pick2-single') ? 'LaChica BIGPOT' : r.name;
+      const gameLabel = rawName && rawName.toLowerCase() !== (gameTypeNormalized || '').toLowerCase()
+        ? `${rawName} (${gameTypeNormalized})`
+        : (rawName || gameTypeNormalized);
+      return {
+        game: gameLabel,
+        date: r.draw_time ? formatToLocalTime(r.draw_time) : r.draw_time_human,
+        drawNo: r.draw_no || 0,
+        numbers: r.winning_numbers || [],
+        megaBall: r.megaball || null,
+        monstaBall: r.monstaball || null,
+        jackpot: r.jackpot || `$${Number(r.top_prize || 0).toLocaleString()}`,
+        winners: r.winners_count || 0
+      };
+    })
     : [];
 
   // recent winners with initials/fallback to local mock data
   const winnersList = homeData?.recent_winners?.length
-    ? homeData.recent_winners.map((w: any) => {
-        const gameTypeNormalized = w.lottery_type === 'Cashpot' ? 'Cashpot' : w.lottery_type === 'Cashpot Money Time' ? 'Money Time' : w.lottery_type;
+    ? homeData.recent_winners
+      .filter((w: any) => {
+        const gameType = (w.lottery_type || w.game || '').toLowerCase().trim();
+        const gameName = (w.lottery_name || '').toLowerCase().trim();
+        // Exclude strictly 'cashpot' but keep 'money time' (or 'cashpot money time')
+        if (gameType === 'cashpot' || gameName === 'cashpot') {
+          return false;
+        }
+        return true;
+      })
+      .map((w: any) => {
+        const gameTypeNormalized = w.lottery_type === 'Cashpot'
+          ? 'Cashpot'
+          : w.lottery_type === 'Cashpot Money Time'
+            ? 'Money Time'
+            : (w.lottery_type === 'Pick 2 Single' || w.lottery_type === 'pick2-single')
+              ? 'LaChica BIGPOT'
+              : w.lottery_type;
+        const lotteryNameNormalized = (w.lottery_name || '').replace(/Pick 2 Single/gi, 'LaChica BIGPOT');
+        const winAmount = Number(w.win_amount || w.amount || 0);
+        const prizeText = winAmount > 0 ? (w.prize || `$${winAmount.toLocaleString()}`) : '';
         return {
           initials: getInitials(w.name || w.initials),
-          prize: w.prize || `$${(w.win_amount || w.amount || 0).toLocaleString()}`,
-          game: w.lottery_name ? `${w.lottery_name} (${gameTypeNormalized})` : gameTypeNormalized,
+          prize: prizeText,
+          game: lotteryNameNormalized ? `${lotteryNameNormalized} (${gameTypeNormalized})` : gameTypeNormalized,
           location: w.location || 'Kingston',
           date: w.date,
           image: w.image,
-          name: w.name || w.initials || 'Player'
+          name: w.name || w.initials || 'Player',
+          winNumber: w.ticket_number || w.bet_no || w.number || w.winning_number || ''
         };
       })
     : [];
 
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <div className="flex flex-col items-center gap-4">
-          <div className="w-10 h-10 border-4 border-primary/20 border-t-primary rounded-full animate-spin"></div>
-          <p className="text-muted-foreground font-medium text-sm animate-pulse">Loading Fortune...</p>
-        </div>
-      </div>
-    )
-  }
+
 
   return (
-    <div className="min-h-screen">
+    <div className="">
       {/* Hero */}
-      <section className="relative overflow-hidden fortune-hero-bg">
-        <div className="absolute inset-0 opacity-20">
-          <img src="/lottery-hero.webp" alt="" className="w-full h-full object-cover" />
+      {/* Hero */}
+      <section className="relative overflow-hidden bg-[#050505] flex flex-col justify-start lg:justify-center">
+        {/* Background glow */}
+        <div className="absolute inset-0 z-0 pointer-events-none">
+          <div className="absolute top-0 right-0 w-64 h-64 bg-[#c79844]/10 rounded-full blur-[100px]" />
+          <div className="absolute bottom-1/2 left-0 w-48 h-48 bg-[#32CD32]/10 rounded-full blur-[100px]" />
         </div>
-        <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-12 pb-24 lg:pt-16 lg:pb-36">
-          <div className="grid lg:grid-cols-2 gap-12 items-center">
-            {/* Left */}
-            <div className="space-y-8">
-              <div>
-                <h1 className="text-5xl lg:text-7xl font-extrabold tracking-tight leading-none mb-4">
-                  Your Next<br />
-                  <span className="gold-text">Fortune</span><br />
-                  Awaits
-                </h1>
-                <p className="text-lg text-foreground/90 max-w-md leading-relaxed">
-                  Play <span className="text-primary font-bold">Cashpot, Money Time, and Pick 2</span>. Draws happen daily. Winners happen constantly.
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-4 mt-6">
-                <Button
-                  size="lg"
-                  onClick={() => navigate('lotteries')}
-                  className="gold-gradient text-fortune-navy font-extrabold text-base px-8 shadow-[inset_0px_4px_10px_rgba(255,255,255,0.5),inset_0px_-6px_10px_rgba(0,0,0,0.4)] hover:brightness-110 hover:scale-[1.02] transition-all"
-                >
-                  Play Now <ArrowRight className="size-4 ml-2" />
-                </Button>
-                <Button
-                  size="lg"
-                  variant="outline"
-                  onClick={() => navigate('results')}
-                  className="bg-transparent text-primary font-extrabold text-base px-8 border-[3px] border-primary hover:bg-primary/10 transition-all shadow-[0_0_15px_rgba(224,172,44,0.15)] hover:shadow-[0_0_25px_rgba(224,172,44,0.4)]"
-                >
-                  View Results
-                </Button>
-              </div>
-              {/* Trust Badges */}
-              <div className="flex flex-wrap gap-5 pt-3">
-                {[
-                  { icon: <Zap className="size-5 text-primary" />, label: 'Instant Payouts' },
-                  { icon: <Clock className="size-5 text-sky-400" />, label: 'Daily Draws' },
-                ].map((b, i) => (
-                  <div key={i} className="flex items-center gap-2 text-sm text-foreground/90 font-semibold tracking-wide">
-                    {b.icon} {b.label}
-                  </div>
-                ))}
-              </div>
+
+        {/* Full Screen Desktop Background Image */}
+        <div className="hidden lg:block absolute inset-0 z-0 pointer-events-none">
+          <img src="/golden.png" alt="Desktop Background" className="w-full h-full object-cover object-right-bottom" style={{ WebkitMaskImage: 'linear-gradient(to right, transparent 0%, black 20%, black 100%)', maskImage: 'linear-gradient(to right, transparent 0%, black 20%, black 100%)' }} />
+        </div>
+
+        <div className="relative z-10 mx-auto max-w-[1600px] w-full px-4 lg:px-12 pt-12 pb-2 lg:pt-24 lg:pb-16 overflow-visible">
+          {/* Top Section with Text and Image */}
+          <div className="relative flex flex-col lg:flex-row items-start min-h-[260px] lg:min-h-0">
+
+            {/* Right Image (Mobile only now, positioned) */}
+            <div className="absolute right-[-10%] sm:right-[-5%] top-1/2 -translate-y-[65%] w-[130%] sm:w-[80%] z-10 pointer-events-none mix-blend-screen flex justify-end max-w-[800px] lg:hidden">
+              {/* Mobile Image */}
+              <img src="/golden.png" alt="Balls Mobile" className="block lg:hidden w-full h-auto object-contain scale-[1.1] origin-[70%_center]" style={{ WebkitMaskImage: 'radial-gradient(ellipse 50% 50% at 70% 50%, black 40%, transparent 100%)', maskImage: 'radial-gradient(ellipse 50% 50% at 70% 50%, black 40%, transparent 100%)' }} />
             </div>
 
-            {/* Right: Jackpot Display */}
-            <div className="flex justify-center lg:justify-center">
-              <div className="relative w-80">
-                <div className="absolute inset-0 rounded-2xl gold-glow opacity-30" />
-                <Card className="relative bg-fortune-card border-fortune-gold/20 rounded-2xl overflow-hidden">
-                  <CardContent className="p-8 text-center">
-                    <p className="text-sm font-semibold text-muted-foreground uppercase tracking-widest mb-2">
-                      Tonight's Top Prize
-                    </p>
-                    <div className="text-6xl font-extrabold gold-text my-4 min-h-[60px] flex items-center justify-center">
-                      {loading ? (
-                        <div className="h-14 w-44 bg-zinc-800/60 rounded animate-pulse" />
-                      ) : (
-                        <JackpotCounter value={cashpotPrize} />
-                      )}
-                    </div>
-                    {loading ? (
-                      <div className="h-4 w-36 bg-zinc-800/40 rounded animate-pulse mx-auto mb-6" />
-                    ) : (
-                      <p className="text-muted-foreground text-sm mb-6">{topPrizeSubtitle}</p>
-                    )}
-                    <Button
-                      className="w-full gold-gradient text-fortune-navy font-bold"
-                      onClick={() => navigate('cashpot')}
-                    >
-                      Play Cashpot <ChevronRight className="size-4" />
-                    </Button>
-                    <Separator className="my-4 opacity-30" />
-                    <div className="grid grid-cols-3 gap-3 text-center">
-                      {secondaryPrizes.map((j, i) => (
-                        <div key={i}>
-                          {loading ? (
-                            <div className="h-5 w-16 bg-zinc-800/40 rounded animate-pulse mx-auto mb-1" />
-                          ) : (
-                            <p className="text-sm font-bold text-primary">{j.value}</p>
-                          )}
-                          <p className="text-xs text-muted-foreground">{j.label}</p>
-                        </div>
-                      ))}
-                    </div>
-                  </CardContent>
-                </Card>
+            {/* Left Content */}
+            <div className="w-[60%] sm:w-[50%] lg:w-[45%] flex flex-col z-20 relative pt-2 lg:pt-0">
+              <h1 className="text-3xl min-[380px]:text-4xl sm:text-5xl lg:text-6xl xl:text-[4.5rem] font-black text-white leading-[1.05] tracking-tight">
+                YOUR <br className="lg:hidden" /> NEXT <br />
+                <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#fce293] via-[#d4af37] to-[#c79844] drop-shadow-[0_2px_10px_rgba(199,152,68,0.2)]">
+                  FORTUNE
+                </span><br className="lg:hidden" />
+                <span className="lg:ml-2">AWAITS!</span>
+              </h1>
+
+              <div className="mt-4 lg:mt-4 flex flex-col gap-1 lg:gap-2">
+                <p className="text-base min-[380px]:text-lg sm:text-2xl lg:text-2xl xl:text-3xl font-extrabold text-[#00ff00] leading-tight drop-shadow-[0_0_8px_rgba(0,255,0,0.3)]">
+                  Play. Win.<br className="lg:hidden" />
+                  {" "}Repeat
+                </p>
+                <p className="text-xs lg:text-sm xl:text-base text-white/80 leading-snug mt-1 max-w-[200px] lg:max-w-md drop-shadow-[0_2px_2px_rgba(0,0,0,1)]">
+                  Cashpot, Money Time, LaChica BIGPOT,<br /> Pick 2 Double, Pick 3 & Pick 4.<br />
+                  Winners happen daily!
+                </p>
+              </div>
+
+              {/* Desktop Buttons */}
+              <div className="hidden lg:flex flex-row gap-4 w-full mt-6 xl:mt-8 max-w-[400px]">
+                <Button onClick={() => navigate('lotteries')} className="flex-1 text-black font-extrabold text-base h-12 xl:h-14 rounded-lg bg-gradient-to-b from-[#fce293] to-[#c79844] hover:brightness-110 shadow-[0_4px_15px_rgba(199,152,68,0.3)] border-none">
+                  PLAY NOW <ArrowRight className="size-5 ml-1" />
+                </Button>
+                {isTabEnabled('results') && (
+                  <Button variant="outline" onClick={() => navigate('results')} className="flex-1 text-[#d4af37] font-bold text-base h-12 xl:h-14 rounded-lg border-[1.5px] border-[#c79844] bg-[#050505] hover:bg-[#1a1a1a]">
+                    VIEW RESULTS
+                  </Button>
+                )}
+              </div>
+
+              {/* Desktop Features Box */}
+              <div className="hidden lg:flex flex-row justify-between items-center mt-6 py-3 px-5 xl:py-4 xl:px-6 bg-[#0a0a0a] border border-white/5 rounded-xl w-full max-w-[500px] xl:max-w-[550px] shadow-2xl relative z-20">
+                <div className="flex flex-row items-center gap-2 xl:gap-3 flex-1 justify-center">
+                  <Zap className="text-[#ffc107] size-5 xl:size-6" strokeWidth={2.5} />
+                  <div className="flex flex-col">
+                    <span className="text-[9px] xl:text-[10px] font-black text-white uppercase leading-[1.1] tracking-wide">Instant</span>
+                    <span className="text-[9px] xl:text-[10px] font-black text-white uppercase leading-[1.1] tracking-wide">Payouts</span>
+                  </div>
+                </div>
+                <div className="w-[1px] h-8 xl:h-10 bg-white/10" />
+                <div className="flex flex-row items-center gap-2 xl:gap-3 flex-1 justify-center">
+                  <ShieldCheck className="text-[#ffc107] size-5 xl:size-6" strokeWidth={2.5} />
+                  <div className="flex flex-col">
+                    <span className="text-[9px] xl:text-[10px] font-black text-white uppercase leading-[1.1] tracking-wide">Secure</span>
+                    <span className="text-[9px] xl:text-[10px] font-black text-white uppercase leading-[1.1] tracking-wide">& Fair</span>
+                  </div>
+                </div>
+                <div className="w-[1px] h-8 xl:h-10 bg-white/10" />
+                <div className="flex flex-row items-center gap-2 xl:gap-3 flex-1 justify-center">
+                  <CalendarDays className="text-[#ffc107] size-5 xl:size-6" strokeWidth={2.5} />
+                  <div className="flex flex-col">
+                    <span className="text-[9px] xl:text-[10px] font-black text-white uppercase leading-[1.1] tracking-wide">Daily</span>
+                    <span className="text-[9px] xl:text-[10px] font-black text-white uppercase leading-[1.1] tracking-wide">Draws</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Mobile Buttons */}
+          <div className="flex lg:hidden flex-row gap-3 w-full mt-4 z-20 relative max-w-2xl mx-auto">
+            <Button onClick={() => navigate('lotteries')} className="flex-1 text-black font-extrabold text-sm h-12 rounded-lg bg-gradient-to-b from-[#fce293] to-[#c79844] hover:brightness-110 shadow-[0_4px_15px_rgba(199,152,68,0.3)] border-none">
+              PLAY NOW <ArrowRight className="size-4 ml-1" />
+            </Button>
+            {isTabEnabled('results') && (
+              <Button variant="outline" onClick={() => navigate('results')} className="flex-1 text-[#d4af37] font-bold text-sm h-12 rounded-lg border-[1.5px] border-[#c79844] bg-[#050505] hover:bg-[#1a1a1a]">
+                VIEW RESULTS
+              </Button>
+            )}
+          </div>
+
+          {/* Mobile Features Strip */}
+          <div className="flex lg:hidden flex-row justify-between items-center mt-8 py-4 w-full border-y border-white/10 relative z-20">
+            <div className="flex flex-row items-center gap-2 sm:gap-3 flex-1 justify-center">
+              <Zap className="text-[#ffc107] size-5" strokeWidth={2.5} />
+              <div className="flex flex-col">
+                <span className="text-[9px] sm:text-[10px] font-black text-white uppercase leading-[1.1] tracking-wide">Instant</span>
+                <span className="text-[9px] sm:text-[10px] font-black text-white uppercase leading-[1.1] tracking-wide">Payouts</span>
+              </div>
+            </div>
+            <div className="w-[1px] h-8 bg-white/10" />
+            <div className="flex flex-row items-center gap-2 sm:gap-3 flex-1 justify-center">
+              <ShieldCheck className="text-[#ffc107] size-5" strokeWidth={2.5} />
+              <div className="flex flex-col">
+                <span className="text-[9px] sm:text-[10px] font-black text-white uppercase leading-[1.1] tracking-wide">Secure</span>
+                <span className="text-[9px] sm:text-[10px] font-black text-white uppercase leading-[1.1] tracking-wide">& Fair</span>
+              </div>
+            </div>
+            <div className="w-[1px] h-8 bg-white/10" />
+            <div className="flex flex-row items-center gap-2 sm:gap-3 flex-1 justify-center">
+              <CalendarDays className="text-[#ffc107] size-5" strokeWidth={2.5} />
+              <div className="flex flex-col">
+                <span className="text-[9px] sm:text-[10px] font-black text-white uppercase leading-[1.1] tracking-wide">Daily</span>
+                <span className="text-[9px] sm:text-[10px] font-black text-white uppercase leading-[1.1] tracking-wide">Draws</span>
               </div>
             </div>
           </div>
@@ -303,28 +302,31 @@ export function HomePage() {
       </section>
 
       {/* Games Strip */}
-      <section className="py-16 bg-background">
+      <section className="py-6 sm:py-16 bg-background">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between mb-8">
+          <div className="flex items-center justify-between mb-4 sm:mb-8">
             <div>
-              <h2 className="text-3xl font-extrabold tracking-tight">Available Lotteries</h2>
-              <p className="text-muted-foreground mt-1">Pick your game and play today</p>
+              <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight">Available Lotteries</h2>
+              <p className="text-muted-foreground text-xs sm:text-sm mt-0.5 sm:mt-1">Pick your game and play today</p>
             </div>
-            <Button variant="ghost" onClick={() => navigate('lotteries')} className="text-primary gap-1">
+            <Button variant="ghost" onClick={() => navigate('lotteries')} className="text-primary gap-1 text-xs sm:text-sm">
               All Lotteries <ArrowRight className="size-4" />
             </Button>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
             {GAMES.map(game => {
               const getGameLogoSrc = (id: string) => {
                 switch (id) {
                   case 'cashpot':
-                    return '/cashpot_logo.png?v=5'
+                    return '/cashpot_logo.png?v=6'
                   case 'money-time':
-                    return '/moneytime_logo.png?v=5'
+                    return '/moneytime_logo.png?v=6'
                   case 'pick-2-single':
+                    return '/lachica_bigpot.png'
                   case 'pick-2-double':
-                    return '/pick2_logo.png?v=5'
+                    return '/pick2_double.png?v=6'
+                  case 'pick-lottery':
+                    return '/pick3_pick4_logo.png'
                   default:
                     return null
                 }
@@ -333,27 +335,31 @@ export function HomePage() {
               return (
                 <button
                   key={game.id}
-                  onClick={() => navigate(`lottery-info?type=${game.id}`)}
+                  onClick={() => {
+                    navigate(`lottery-info?type=${game.id}`)
+                  }}
                   className="group text-left"
                 >
                   <Card className="bg-[#050505] border border-primary/20 hover:border-primary/60 transition-all h-full overflow-hidden group/card relative rounded-2xl">
                     <div className="absolute inset-0 bg-gradient-to-b from-primary/0 to-primary/5 opacity-0 group-hover/card:opacity-100 transition-opacity duration-500 pointer-events-none" />
 
-                    <CardContent className="p-8 flex flex-col items-center justify-center text-center h-full relative z-10">
+                    <CardContent className="py-4 px-4 sm:p-6 lg:p-8 flex flex-col items-center justify-center text-center relative z-10">
                       {logoSrc ? (
-                        <div className="h-40 w-40 flex-shrink-0 mb-6 group-hover/card:scale-105 transition-transform duration-500 drop-shadow-[0_0_20px_rgba(224,172,44,0.25)]">
+                        <div className="h-48 w-48 sm:h-52 sm:w-52 flex-shrink-0 -mt-1 mb-1 group-hover/card:scale-105 transition-transform duration-500 relative">
+                          {/* Optional: Add a separate div for glow if needed, avoiding filter on the img itself */}
+                          <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(224,172,44,0.15)_0%,transparent_70%)]" />
                           <img
                             src={logoSrc}
                             alt={game.name}
-                            className="h-full w-full object-contain"
+                            className="h-full w-full object-contain relative z-10"
                           />
                         </div>
                       ) : (
-                        <span className="text-6xl mb-6 group-hover/card:scale-105 transition-transform duration-500">{game.icon}</span>
+                        <span className="text-6xl mb-4 group-hover/card:scale-105 transition-transform duration-500">{game.icon}</span>
                       )}
 
-                      <h3 className="text-2xl font-extrabold text-primary mb-3 tracking-wide">{game.name}</h3>
-                      <p className="text-sm text-muted-foreground leading-relaxed">{game.description}</p>
+                      <h3 className="text-2xl sm:text-2xl font-black text-primary mb-1 tracking-wide">{game.name}</h3>
+                      <p className="text-[15px] sm:text-sm font-semibold text-zinc-200 sm:text-muted-foreground leading-tight sm:leading-relaxed max-w-sm">{game.description}</p>
                     </CardContent>
                   </Card>
                 </button>
@@ -376,19 +382,19 @@ export function HomePage() {
                 step: '01',
                 icon: <Play className="size-6 text-primary" />,
                 title: 'Choose Your Game',
-                desc: 'Select from Jamaica Cashpot, Money Time, Pick 2 Single, or Pick 2 Double.',
+                desc: 'Select from Jamaica Cashpot, Money Time, LaChica BIGPOT, Pick 2 Double, or Pick 3 & Pick 4.',
               },
               {
                 step: '02',
                 icon: <Star className="size-6 text-primary" />,
                 title: 'Pick Your Number',
-                desc: 'Choose from 01–36 for Cashpot, or 00–99 for Pick 2. Add Mega & Monsta options.',
+                desc: 'Choose from 01–36 for Cashpot, or 00–99 for LaChica BIGPOT & Pick 2. Add Mega & Monsta options.',
               },
               {
                 step: '03',
                 icon: <Zap className="size-6 text-primary" />,
                 title: 'Set Your Bet Amount',
-                desc: 'Bet from just $1.00. Use quick presets ($5, $10, $25) or enter a custom amount.',
+                desc: 'Bet from just $0.25. Use quick presets ($5, $10, $25) or enter a custom amount.',
               },
               {
                 step: '04',
@@ -429,21 +435,23 @@ export function HomePage() {
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {[
-                  { name: 'Cashpot', desc: 'Pick 01–36. Win up to 26× your bet. Add Mega & Monsta balls for bigger prizes.', path: 'cashpot' },
+                  { name: 'Cashpot', desc: 'Pick 01–36. Win up to 30× your bet. Add Mega & Monsta balls for bigger prizes.', path: 'cashpot' },
                   { name: 'Money Time', desc: 'Special Cashpot draws at fixed daily time slots. Same rules, extra chances.', path: 'money-time' },
-                  { name: 'Pick 2 Single', desc: 'Select one two-digit number from 00–99. Simple, clean, great payout ratio.', path: 'pick-2-single' },
+                  { name: 'LaChica BIGPOT', desc: 'Select one two-digit number from 00–99. Simple, clean, great payout ratio.', path: 'pick-2-single' },
                   { name: 'Pick 2 Double', desc: 'Bet on two numbers. Win straight, box, or single-match combinations.', path: 'pick-2-double' },
+                  { name: 'Pick 3 & Pick 4', desc: 'Play Pick 3 and Pick 4 with Straight, Box, Megaball, and Monstaball bets.', path: 'pick-lottery' },
                 ].map((game) => (
                   <div
                     key={game.name}
                     className="flex items-start gap-4 p-4 rounded-xl border border-border hover:border-primary/40 hover:bg-primary/5 transition-all cursor-pointer group"
-                    onClick={() => navigate(game.path as PageId)}
+                    onClick={() => navigate(`lotteries-by-type?type=${game.path}`)}
                   >
-                    <div className="size-16 flex-shrink-0 drop-shadow-[0_0_12px_rgba(224,172,44,0.2)]">
+                    <div className="size-24 -mx-4 -my-4 flex-shrink-0 relative">
+                      <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(224,172,44,0.1)_0%,transparent_70%)]" />
                       <img
-                        src={game.path === 'cashpot' ? '/cashpot_logo.png?v=5' : game.path === 'money-time' ? '/moneytime_logo.png?v=5' : '/pick2_logo.png?v=5'}
+                        src={game.path === 'cashpot' ? '/cashpot_logo.png?v=6' : game.path === 'money-time' ? '/moneytime_logo.png?v=6' : game.path === 'pick-2-single' ? '/lachica_bigpot.png' : game.path === 'pick-2-double' ? '/pick2_double.png?v=6' : '/pick3_pick4_logo.png'}
                         alt={game.name}
-                        className="w-full h-full object-contain"
+                        className="w-full h-full object-contain relative z-10"
                       />
                     </div>
                     <div>
@@ -464,71 +472,91 @@ export function HomePage() {
       </section>
 
       {/* Latest Results */}
-      <section className="py-16 bg-background">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between mb-8">
-            <div>
-              <h2 className="text-3xl font-extrabold tracking-tight">Latest Results</h2>
-              <p className="text-muted-foreground mt-1">Most recent winning numbers</p>
+      {isTabEnabled('results') && (
+        <section className="py-16 bg-background">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="flex items-center justify-between mb-8">
+              <div>
+                <h2 className="text-3xl font-extrabold tracking-tight">Latest Results</h2>
+                <p className="text-muted-foreground mt-1">Most recent winning numbers</p>
+              </div>
+              <Button variant="ghost" onClick={() => navigate('results')} className="text-primary gap-1">
+                All Results <ArrowRight className="size-4" />
+              </Button>
             </div>
-            <Button variant="ghost" onClick={() => navigate('results')} className="text-primary gap-1">
-              All Results <ArrowRight className="size-4" />
-            </Button>
-          </div>
-          <div className="space-y-3">
-            {latestResults.slice(0, 4).map((result, i) => (
-              <Card key={i} className="bg-fortune-card border-border hover:border-border/80 transition-colors">
-                <CardContent className="p-6 md:px-8">
-                  <div className="grid grid-cols-1 sm:grid-cols-3 items-center gap-6 text-center sm:text-left">
-                    {/* Col 1: Game name + date */}
-                    <div className="text-center sm:text-left">
-                      <p className="font-bold text-base leading-tight">{result.game}</p>
-                      <p className="text-xs text-muted-foreground mt-0.5">{result.date}</p>
+            <div className="space-y-3">
+              {loading ? (
+                Array(4).fill(0).map((_, i) => (
+                  <div key={i} className="h-[104px] bg-[#0c0c0c] rounded-xl animate-pulse border border-white/5 p-6 flex items-center justify-between">
+                    <div className="space-y-2">
+                      <div className="h-5 w-32 bg-white/5 rounded" />
+                      <div className="h-3 w-24 bg-white/5 rounded" />
                     </div>
-
-                    {/* Col 2: Balls spread evenly */}
-                    <div className="flex items-center justify-center gap-4 flex-wrap">
-                      {/* Number balls */}
-                      <div className="flex flex-col items-center gap-1">
-                        <div className="flex gap-2">
-                          {result.numbers.map((n: string | number, ni: number) => (
-                            <div key={ni} className="number-ball number-ball-result size-10 text-sm">
-                              {n}
-                            </div>
-                          ))}
-                        </div>
-                        <span className="text-[10px] text-muted-foreground tracking-wide uppercase">Number</span>
-                      </div>
-
-                      {/* Megaball — Cashpot only */}
-                      {result.megaBall != null && result.megaBall !== '' && (
-                        <div className="flex flex-col items-center gap-1">
-                          <div className={`number-ball size-10 ${result.megaBall === 'white' ? 'number-ball-result' : 'number-ball-mega'}`} />
-                          <span className="text-[10px] text-red-400 tracking-wide uppercase font-semibold">Mega</span>
-                        </div>
-                      )}
-
-                      {/* Monstaball — Cashpot only */}
-                      {result.monstaBall != null && result.monstaBall !== '' && (
-                        <div className="flex flex-col items-center gap-1">
-                          <div className={`number-ball size-10 ${result.monstaBall === 'white' ? 'number-ball-result' : 'number-ball-monsta'}`} />
-                          <span className="text-[10px] text-amber-400 tracking-wide uppercase font-semibold">Monsta</span>
-                        </div>
-                      )}
+                    <div className="flex gap-2">
+                      <div className="size-10 rounded-full bg-white/5" />
+                      <div className="size-10 rounded-full bg-white/5" />
+                      <div className="size-10 rounded-full bg-white/5" />
                     </div>
-
-                    {/* Col 3: Draw No */}
-                    <div className="text-center sm:text-right min-w-[80px]">
-                      <p className="text-xs text-muted-foreground mb-0.5">Draw No</p>
-                      <p className="font-extrabold text-lg text-primary">{result.drawNo}</p>
+                    <div className="space-y-2 text-right">
+                      <div className="h-3 w-16 bg-white/5 rounded ml-auto" />
+                      <div className="h-6 w-12 bg-white/5 rounded ml-auto" />
                     </div>
                   </div>
-                </CardContent>
-              </Card>
-            ))}
+                ))
+              ) : latestResults.slice(0, 6).map((result, i) => (
+                <Card key={i} className="bg-fortune-card border-border hover:border-border/80 transition-colors">
+                  <CardContent className="p-6 md:px-8">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 items-center gap-6 text-center sm:text-left">
+                      {/* Col 1: Game name + date */}
+                      <div className="text-center sm:text-left">
+                        <p className="font-bold text-base leading-tight">{result.game}</p>
+                        <p className="text-xs text-muted-foreground mt-0.5">{result.date}</p>
+                      </div>
+
+                      {/* Col 2: Balls spread evenly */}
+                      <div className="flex items-center justify-center gap-4 flex-wrap">
+                        {/* Number balls */}
+                        <div className="flex flex-col items-center gap-1">
+                          <div className="flex gap-2">
+                            {result.numbers.map((n: string | number, ni: number) => (
+                              <div key={ni} className="number-ball number-ball-result size-10 text-sm">
+                                {n}
+                              </div>
+                            ))}
+                          </div>
+                          <span className="text-[10px] text-muted-foreground tracking-wide uppercase">Number</span>
+                        </div>
+
+                        {/* Megaball — Cashpot only */}
+                        {result.megaBall != null && result.megaBall !== '' && (
+                          <div className="flex flex-col items-center gap-1">
+                            <div className={`number-ball size-10 ${result.megaBall === 'white' ? 'number-ball-result' : 'number-ball-mega'}`} />
+                            <span className="text-[10px] text-red-400 tracking-wide uppercase font-semibold">Mega</span>
+                          </div>
+                        )}
+
+                        {/* Monstaball — Cashpot only */}
+                        {result.monstaBall != null && result.monstaBall !== '' && (
+                          <div className="flex flex-col items-center gap-1">
+                            <div className={`number-ball size-10 ${result.monstaBall === 'white' ? 'number-ball-result' : 'number-ball-monsta'}`} />
+                            <span className="text-[10px] text-amber-400 tracking-wide uppercase font-semibold">Monsta</span>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Col 3: Draw No */}
+                      <div className="text-center sm:text-right min-w-[80px]">
+                        <p className="text-xs text-muted-foreground mb-0.5">Draw No</p>
+                        <p className="font-extrabold text-lg text-primary">{result.drawNo}</p>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* Recent Winners */}
       <section className="py-16 bg-fortune-card/30">
@@ -538,16 +566,20 @@ export function HomePage() {
             <p className="text-muted-foreground">Real players. Real winnings. Real life-changing moments.</p>
           </div>
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {winnersList.map((w, i) => (
+            {loading ? (
+              Array(4).fill(0).map((_, i) => (
+                <div key={i} className="h-[218px] bg-neutral-900/50 rounded-xl animate-pulse border border-border/40" />
+              ))
+            ) : winnersList.map((w, i) => (
               <Card key={i} className="bg-fortune-card border-border text-center">
                 <CardContent className="p-5">
                   <div className="size-16 rounded-full border border-[#c5a059]/50 bg-[#1a150c] flex items-center justify-center mx-auto mb-3 shadow-[0_0_15px_rgba(197,160,89,0.15)] overflow-hidden relative">
                     {w.image ? (
                       <>
-                        <img 
-                          src={w.image} 
-                          alt={w.initials} 
-                          className="w-full h-full object-cover" 
+                        <img
+                          src={w.image}
+                          alt={w.initials}
+                          className="w-full h-full object-cover"
                           onError={(e) => {
                             e.currentTarget.style.display = 'none';
                             const fallback = e.currentTarget.nextElementSibling;
@@ -561,7 +593,7 @@ export function HomePage() {
                     )}
                   </div>
                   <p className="font-bold text-base text-foreground mt-2 mb-1">{w.name}</p>
-                  <p className="font-extrabold text-lg text-primary">{w.prize}</p>
+                  {w.prize && <p className="font-extrabold text-lg text-primary">{w.prize}</p>}
                   <p className="text-sm font-semibold text-muted-foreground">{w.game}</p>
                   <p className="text-xs text-muted-foreground mt-1">{w.date}</p>
                 </CardContent>
@@ -582,8 +614,8 @@ export function HomePage() {
             {/* Column 1: Info and Download */}
             <div className="relative z-10 py-4 flex flex-col justify-center h-full">
               <Badge className="bg-primary/10 text-primary border-primary/20 mb-4 w-fit px-3 py-1 flex items-center">
-                <svg className="size-3.5 mr-1.5 fill-current" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                  <path d="M17.523 15.3c-.551 0-.996-.445-.996-.996 0-.551.445-.996.996-.996.552 0 .997.445.997.996 0 .551-.445.996-.997.996m-11.046 0c-.551 0-.996-.445-.996-.996 0-.551.445-.996.996-.996.552 0 .997.445.997.996 0 .551-.445.996-.997.996m11.412-5.836l1.656-2.868a.498.498 0 00-.182-.68.498.498 0 00-.68.182l-1.68 2.91a10.978 10.978 0 00-6.003 0L7.3 5.1a.499.499 0 00-.862.378c0 .11.036.216.1.302l1.656 2.868A10.96 10.96 0 002 14.8h20a10.96 10.96 0 00-4.512-5.336" />
+                <svg className="size-4 mr-1.5 fill-current" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M12 2c.074 0 .148.002.22.006l.044.004a5.986 5.986 0 0 1 4.542 3.484l1.39-2.408a.5.5 0 0 1 .865.5l-1.378 2.385A6 6 0 0 1 20 11.5v.5h-16v-.5a6 6 0 0 1 2.316-4.527L4.938 3.588a.5.5 0 0 1 .865-.5l1.39 2.408A5.987 5.987 0 0 1 11.737 2.01L12 2zm-3.5 6a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm7 0a1 1 0 1 0 0 2 1 1 0 0 0 0-2zM4 14h16v3.5a3.5 3.5 0 0 1-3.5 3.5h-9A3.5 3.5 0 0 1 4 17.5V14z" />
                 </svg>
                 Android
               </Badge>
@@ -591,9 +623,12 @@ export function HomePage() {
               <p className="text-muted-foreground mb-8 text-sm leading-relaxed">
                 Get the official Fortune Lottery Android app. Experience live draw streams, instant ticket purchases, and a secure wallet for immediate payouts. Play on the go and never miss a draw!
               </p>
-              <a href="/fortune-app.apk" download className="w-fit">
-                <Button className="gold-gradient text-fortune-navy font-bold px-8 h-12 gold-glow gap-2 text-md">
-                  <Download className="size-4" /> Download APK
+              <a href={`${baseUrl}/api/customer-apk/download`} download className="w-fit">
+                <Button className="gold-gradient text-fortune-navy font-bold px-8 h-12 gold-glow gap-2 text-md flex items-center">
+                  <svg className="size-5 fill-current" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M12 2c.074 0 .148.002.22.006l.044.004a5.986 5.986 0 0 1 4.542 3.484l1.39-2.408a.5.5 0 0 1 .865.5l-1.378 2.385A6 6 0 0 1 20 11.5v.5h-16v-.5a6 6 0 0 1 2.316-4.527L4.938 3.588a.5.5 0 0 1 .865-.5l1.39 2.408A5.987 5.987 0 0 1 11.737 2.01L12 2zm-3.5 6a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm7 0a1 1 0 1 0 0 2 1 1 0 0 0 0-2zM4 14h16v3.5a3.5 3.5 0 0 1-3.5 3.5h-9A3.5 3.5 0 0 1 4 17.5V14z" />
+                  </svg>
+                  Download APK
                 </Button>
               </a>
             </div>
@@ -746,11 +781,79 @@ export function HomePage() {
               </p>
             </div>
             <div className="relative z-10 whitespace-nowrap mt-4 md:mt-0">
-              <a href="https://chat.whatsapp.com/invite/YOUR_GROUP_INVITE_LINK" target="_blank" rel="noreferrer">
-                <Button variant="outline" className="border-primary/50 text-primary hover:bg-primary hover:text-fortune-navy font-bold px-8 h-12 gap-2 transition-all text-md shadow-[0_0_15px_rgba(197,160,89,0.1)]">
-                  <WhatsAppIcon className="size-5 text-[#25D366] group-hover:text-fortune-navy transition-colors" /> Join Group Now
-                </Button>
-              </a>
+              <Button
+                onClick={(e) => {
+                  e.preventDefault();
+                  const rawLink = homeData?.join_mobile_community_link?.trim();
+                  const targetUrl = rawLink && rawLink !== '' ? rawLink : 'https://chat.whatsapp.com/GzBPEz7tF6F0m3vN0x6E5F';
+
+                  // Extract WhatsApp invite code (e.g. GzBPEz7tF6F0m3vN0x6E5F)
+                  let code = '';
+                  const match = targetUrl.match(/chat\.whatsapp\.com\/([a-zA-Z0-9]+)/);
+                  if (match && match[1]) {
+                    code = match[1];
+                  }
+
+                  // 1. Post message to React Native WebView
+                  try {
+                    if ((window as any).ReactNativeWebView) {
+                      (window as any).ReactNativeWebView.postMessage(
+                        JSON.stringify({ type: 'whatsapp', action: 'whatsapp', url: targetUrl, code: code })
+                      );
+                    }
+                  } catch (err) {}
+
+                  // 2. Post message to standard window listeners
+                  try {
+                    window.postMessage({ type: 'whatsapp', action: 'whatsapp', url: targetUrl, code: code }, '*');
+                  } catch (err) {}
+
+                  // 3. Android JS bridge triggers (window.Android)
+                  try {
+                    const android = (window as any).Android;
+                    if (android) {
+                      if (typeof android.openWhatsApp === 'function') {
+                        android.openWhatsApp(targetUrl);
+                      } else if (typeof android.postMessage === 'function') {
+                        android.postMessage(
+                          JSON.stringify({ type: 'whatsapp', action: 'whatsapp', url: targetUrl, code: code })
+                        );
+                      }
+                    }
+                  } catch (err) {}
+
+                  // 4. Custom protocol triggers for WebView intercept (uniwebview://, whatsapp://)
+                  const isUniWebView = navigator.userAgent.includes('UniWebView');
+                  if (isUniWebView) {
+                    window.location.href = `uniwebview://whatsapp?url=${encodeURIComponent(targetUrl)}&code=${code}`;
+                    setTimeout(() => {
+                      try {
+                        window.open(targetUrl, '_system');
+                      } catch (e) {}
+                    }, 100);
+                  } else {
+                    const isWebView = /wv|WebView|Android.*Version\/[0-9.]+/i.test(navigator.userAgent);
+                    const whatsappScheme = code ? `whatsapp://chat?code=${code}` : 'whatsapp://send';
+
+                    if (isWebView) {
+                      // Attempt whatsapp:// deep link first
+                      window.location.href = whatsappScheme;
+                      // Fallback to web link in case protocol is unhandled
+                      setTimeout(() => {
+                        window.open(targetUrl, '_blank', 'noopener,noreferrer');
+                      }, 500);
+                    } else if (targetUrl.startsWith('http')) {
+                      window.open(targetUrl, '_blank', 'noopener,noreferrer');
+                    } else {
+                      window.location.href = targetUrl;
+                    }
+                  }
+                }}
+                variant="outline"
+                className="border-primary/50 text-primary hover:bg-primary hover:text-fortune-navy font-bold px-8 h-12 gap-2 transition-all text-md shadow-[0_0_15px_rgba(197,160,89,0.1)]"
+              >
+                <WhatsAppIcon className="size-5 text-[#25D366] group-hover:text-fortune-navy transition-colors" /> Join Group Now
+              </Button>
             </div>
           </div>
 

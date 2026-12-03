@@ -18,7 +18,7 @@ export function MobileBottomNav() {
   }
 
   return (
-    <div className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-[#0a0a0a] border-t border-border/40 backdrop-blur-lg py-2 px-6 flex items-center justify-around pb-safe">
+    <div className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-[#0a0a0a] border-t border-border/40 backdrop-blur-lg py-2 px-2 sm:px-6 flex items-center justify-around pb-safe">
       {navItems.map(item => {
         const Icon = item.icon
         // Check active state
@@ -26,10 +26,10 @@ export function MobileBottomNav() {
           item.path === '/'
             ? currentPath === '/'
             : item.path === '/lotteries'
-            ? ['/lotteries', '/cashpot', '/money-time', '/pick-2-single', '/pick-2-double'].includes(currentPath)
+            ? ['/lotteries', '/lotteries-by-type', '/lottery-info', '/cashpot', '/money-time', '/pick-2-single', '/pick-2-double', '/pick-lottery', '/pick-3', '/pick-4'].includes(currentPath)
             : item.path === '/dashboard'
             ? ['/dashboard', '/winnings'].includes(currentPath)
-            : ['/profile', '/security', '/tickets', '/transactions'].includes(currentPath)
+            : ['/profile', '/wallet', '/security', '/tickets', '/transactions'].includes(currentPath)
 
         return (
           <NavLink
