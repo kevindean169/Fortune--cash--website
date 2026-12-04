@@ -957,8 +957,19 @@ export function PickLotteryPage() {
     }
   }
 
-  const lotteryImage = '/pick3_pick4_logo.png'
-  const lotteryName = 'Pick 3 & Pick 4'
+  const getLotteryImageUrl = (imagePath?: string) => {
+    if (!imagePath) return '/pick3_pick4_logo.png'
+    const clean = imagePath.trim()
+    if (!clean || clean.endsWith('/assets/images/lottery') || clean.endsWith('/assets/images/lottery/')) {
+      return '/pick3_pick4_logo.png'
+    }
+    if (clean.startsWith('http://') || clean.startsWith('https://')) return clean
+    const manualPickUrl = getManualPickBaseUrl()
+    return `${manualPickUrl}${clean.startsWith('/') ? '' : '/'}${clean}`
+  }
+
+  const lotteryImage = getLotteryImageUrl(lotteryData?.image)
+  const lotteryName = lotteryData?.name || priceData?.name || 'Pick 3 & Pick 4'
   const scheduleType = lotteryData?.schedule?.toUpperCase() || 'DAILY'
 
   // Extract real dynamic price/multiplier data for Pick 3 and Pick 4
@@ -1254,7 +1265,7 @@ export function PickLotteryPage() {
                   {lotteryName}
                 </h1>
                 <p className="text-[10px] sm:text-xs text-gray-400 font-bold uppercase tracking-wider truncate leading-none mt-0.5">
-                  Type: <span className="text-primary">Pick 3 & Pick 4</span>
+                  Type: <span className="text-primary">{lotteryData?.type || 'Pick 3 & Pick 4'}</span>
                 </p>
               </div>
             </div>
