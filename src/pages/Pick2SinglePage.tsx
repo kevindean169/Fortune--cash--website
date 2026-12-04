@@ -10,6 +10,16 @@ import { submitLotteryPurchase } from '@/lib/lotteryPurchase'
 import { clampRemainingLimit, getCartHeldAmount } from '@/lib/betLimits'
 import { RecentDrawsTab } from '@/components/RecentDrawsTab'
 import { LotterySkeleton } from '@/components/LotterySkeleton'
+import { getAdmin1BaseUrl } from '@/lib/apiConfig'
+
+const getImageUrl = (imagePath?: string) => {
+  if (!imagePath) return '/lachica_bigpot.png'
+  const clean = imagePath.trim()
+  if (!clean) return '/lachica_bigpot.png'
+  if (clean.startsWith('http://') || clean.startsWith('https://')) return clean
+  const baseUrl = getAdmin1BaseUrl()
+  return `${baseUrl}${clean.startsWith('/') ? '' : '/'}${clean}`
+}
 
 interface BetItem {
   id: number
@@ -241,7 +251,7 @@ export function Pick2SinglePage() {
 
   // Dynamic config construction
   const config = {
-    name: 'LaChica BIGPOT',
+    name: lotteryData?.name || 'LaChica BIGPOT',
     type: 'LaChica BIGPOT',
     range: 99,
     isGrid: false,
@@ -658,11 +668,12 @@ export function Pick2SinglePage() {
         {/* Lottery Header styled like App */}
         <Card className="border border-border/60 mb-2 overflow-hidden relative py-0 gap-0 min-h-0 h-20 sm:h-24 md:h-28 flex items-center bg-[#0c0c0c]">
           {/* Background Image covering full card */}
-          <div className="absolute inset-0 w-full h-full flex justify-end">
+          <div className="absolute inset-0 w-full h-full">
             <img
-              src="/lachica_bigpot.png"
+              src={getImageUrl(lotteryData?.image)}
               alt={config.name}
-              className="h-full object-contain p-2 opacity-90"
+              onError={(e) => { e.currentTarget.src = '/lachica_bigpot.png' }}
+              className="w-full h-full object-cover opacity-80"
             />
             <div className="absolute inset-0 bg-gradient-to-r from-black/90 via-black/60 to-transparent" />
           </div>
