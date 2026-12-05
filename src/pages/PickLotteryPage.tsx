@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useMemo } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
-import { ArrowLeft, Clock, Trash2, X, RefreshCw, Hash, Ticket, ChevronRight, Info, ChevronDown, Delete, Sparkles } from 'lucide-react'
+import { ArrowLeft, Clock, Trash2, X, RefreshCw, Hash, Ticket, ChevronRight, Info, ChevronDown, Delete, Sparkles, Search } from 'lucide-react'
 import { useAuth } from '@/context/AuthContext'
 import { useDateTimeCountdown } from '@/hooks/useDateTimeCountdown'
 import { LotterySkeleton } from '@/components/LotterySkeleton'
@@ -236,6 +236,17 @@ export function PickLotteryPage() {
   const [soldOutNumbers, setSoldOutNumbers] = useState<string[]>([])
   const [soldOutLoading, setSoldOutLoading] = useState<boolean>(false)
   const [selectedSoldOutDrawTime, setSelectedSoldOutDrawTime] = useState<string>('')
+  const [soldOutPickType, setSoldOutPickType] = useState<3 | 4>(3)
+  const [limitSearchNumber, setLimitSearchNumber] = useState<string>('')
+  const [limitSearchLoading, setLimitSearchLoading] = useState<boolean>(false)
+  const [limitSearchError, setLimitSearchError] = useState<string | null>(null)
+  const [limitSearchResult, setLimitSearchResult] = useState<{
+    number: string
+    pickType: 3 | 4
+    drawTime: string
+    remainingBet: number
+    actualLimit: number
+  } | null>(null)
 
   const [loading, setLoading] = useState<boolean>(true)
   const [error, setError] = useState<string | null>(null)
@@ -400,6 +411,60 @@ export function PickLotteryPage() {
       fetchSoldOutNumbers(selectedSoldOutDrawTime)
     }
   }, [activeTab, selectedSoldOutDrawTime, fetchSoldOutNumbers])
+
+  // Fetch remaining limit for a searched Pick 3 / Pick 4 number and draw time
+  const fetchSearchedNumberLimit = useCallback((rawNum: string, targetPickType: 3 | 4, targetDrawTime: string) => {
+    const cleanNum = rawNum.replace(/\D/g, '')
+    const expectedLen = targetPickType === 3 ? 3 : 4
+    if (!lotteryId || !targetDrawTime || cleanNum.length !== expectedLen) {
+      return
+    }
+
+    const manualPickUrl = getManualPickBaseUrl()
+    const detail = lotteryData?.drawDetails?.find((d: any) => d.draw_time === targetDrawTime)
+    const fallbackActual = targetPickType === 3
+      ? parseFloat(String(detail?.p3_straight_bet_limit || detail?.p3_bet_limit || '0'))
+      : parseFloat(String(detail?.p4_straight_bet_limit || detail?.p4_bet_limit || '0'))
+
+    setLimitSearchLoading(true)
+    setLimitSearchError(null)
+
+    fetch(`${manualPickUrl}/api/customer/remaining-bet-limit/${lotteryId}?draw_time=${encodeURIComponent(targetDrawTime)}&number=${encodeURIComponent(cleanNum)}`)
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.status === 'success' && data.data) {
+          setLimitSearchResult({
+            number: cleanNum,
+            pickType: targetPickType,
+            drawTime: targetDrawTime,
+            remainingBet: parseFloat(String(data.data.remaining_bet ?? 0)) || 0,
+            actualLimit: fallbackActual,
+          })
+        } else {
+          setLimitSearchResult(null)
+          setLimitSearchError(data.message || 'Unable to fetch limit for this number.')
+        }
+      })
+      .catch((err) => {
+        console.error('Failed to search number limit:', err)
+        setLimitSearchResult(null)
+        setLimitSearchError('Failed to check remaining limit. Please try again.')
+      })
+      .finally(() => setLimitSearchLoading(false))
+  }, [lotteryId, lotteryData])
+
+  // Auto-fetch when search input reaches exact digit length or draw time changes
+  useEffect(() => {
+    if (activeTab !== 'sold-out' || !selectedSoldOutDrawTime) return
+    const expectedLen = soldOutPickType === 3 ? 3 : 4
+    const cleanNum = limitSearchNumber.replace(/\D/g, '')
+    if (cleanNum.length === expectedLen) {
+      fetchSearchedNumberLimit(cleanNum, soldOutPickType, selectedSoldOutDrawTime)
+    } else {
+      setLimitSearchResult(null)
+      setLimitSearchError(null)
+    }
+  }, [activeTab, selectedSoldOutDrawTime, soldOutPickType, limitSearchNumber, fetchSearchedNumberLimit])
 
   // Real-time number & bet limits state from Admin 2
   const [numberBetLimits, setNumberBetLimits] = useState<Record<string, {
@@ -2344,90 +2409,256 @@ export function PickLotteryPage() {
                 View the remaining bet limits for each number and game mode for the selected draw time.
               </p>
 
-              {/* Draw Time Selector Dropdown - Matches CashpotPage / Admin 1 */}
-              <div className="mb-8 flex items-center gap-4">
-                <span className="text-sm font-bold text-muted-foreground uppercase">
-                  Select Draw Time:
-                </span>
-                <select
-                  value={selectedSoldOutDrawTime}
-                  onChange={(e) => setSelectedSoldOutDrawTime(e.target.value)}
-                  className="bg-background border border-border rounded-xl px-4 py-2.5 text-foreground text-sm font-semibold focus:outline-none focus:border-primary"
-                >
-                  <option value="">-- Choose Draw Time --</option>
-                  {drawTimesList.map((time) => (
-                    <option key={time} value={time}>
-                      {formatDrawTimeToLocal(time).display}
-                    </option>
-                  ))}
-                </select>
+              {/* Type & Draw Time Selectors */}
+              <div className="mb-8 flex flex-wrap items-center gap-4 sm:gap-6">
+                <div className="flex items-center gap-3">
+                  <span className="text-sm font-bold text-muted-foreground uppercase">
+                    Select Type:
+                  </span>
+                  <div className="inline-flex rounded-xl border border-border bg-background p-1">
+                    {([3, 4] as const).map((typeVal) => (
+                      <button
+                        key={typeVal}
+                        type="button"
+                        onClick={() => {
+                          if (soldOutPickType !== typeVal) {
+                            setSoldOutPickType(typeVal)
+                            setLimitSearchNumber('')
+                            setLimitSearchResult(null)
+                            setLimitSearchError(null)
+                          }
+                        }}
+                        className={`px-3.5 py-1.5 rounded-lg text-xs font-extrabold uppercase transition-all ${
+                          soldOutPickType === typeVal
+                            ? 'bg-primary text-primary-foreground shadow-sm'
+                            : 'text-muted-foreground hover:text-foreground'
+                        }`}
+                      >
+                        Pick {typeVal}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-3">
+                  <span className="text-sm font-bold text-muted-foreground uppercase">
+                    Select Draw Time:
+                  </span>
+                  <select
+                    value={selectedSoldOutDrawTime}
+                    onChange={(e) => setSelectedSoldOutDrawTime(e.target.value)}
+                    className="bg-background border border-border rounded-xl px-4 py-2.5 text-foreground text-sm font-semibold focus:outline-none focus:border-primary"
+                  >
+                    <option value="">-- Choose Draw Time --</option>
+                    {drawTimesList.map((time) => (
+                      <option key={time} value={time}>
+                        {formatDrawTimeToLocal(time).display}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
 
               {!selectedSoldOutDrawTime ? (
                 <p className="text-muted-foreground text-sm italic">
                   Please select a draw time to view number and game limits.
                 </p>
-              ) : (
+              ) : (() => {
+                const soldOutPrices = soldOutPickType === 3 ? pick3Prices : pick4Prices
+                const soldOutMegaGame = soldOutPrices.find((g: any) => g.game_id === 3)
+                const soldOutMonstaGame = isMonstaballEnabled ? soldOutPrices.find((g: any) => g.game_id === 4) : undefined
+                const megaRemainingRaw = soldOutPickType === 3
+                  ? currentDrawDetail?.p3_remaining_megaball_bet_limit
+                  : currentDrawDetail?.p4_remaining_megaball_bet_limit
+                const monstaRemainingRaw = soldOutPickType === 3
+                  ? currentDrawDetail?.p3_remaining_monstaball_bet_limit
+                  : currentDrawDetail?.p4_remaining_monstaball_bet_limit
+                const expectedSearchLen = soldOutPickType === 3 ? 3 : 4
+                const filteredSoldOutNumbers = soldOutNumbers.filter((n) => String(n).trim().length === expectedSearchLen)
+
+                return (
                 <div className="space-y-8 animate-fadeIn">
                   {/* Special Bet Limits Cards (Megaball & Monstaball) */}
+                  {(soldOutMegaGame || soldOutMonstaGame) && (
                   <div className="space-y-3">
-                    <h3 className="text-sm font-bold text-primary uppercase tracking-wider">Special Bet Limits</h3>
-                    <div className={`grid grid-cols-1 ${monstaballGame ? 'sm:grid-cols-2' : ''} gap-4`}>
+                    <h3 className="text-sm font-bold text-primary uppercase tracking-wider">
+                      Special Bet Limits (Pick {soldOutPickType})
+                    </h3>
+                    <div className={`grid grid-cols-1 ${soldOutMegaGame && soldOutMonstaGame ? 'sm:grid-cols-2' : ''} gap-4`}>
+                      {soldOutMegaGame && (
                       <div className="p-4 border border-border rounded-xl bg-white/[0.02] flex justify-between items-center">
                         <div>
-                          <h4 className="font-bold text-sm text-foreground">Megaball Bet Limit</h4>
+                          <h4 className="font-bold text-sm text-foreground">Pick {soldOutPickType} Megaball Bet Limit</h4>
                           <p className="text-[10px] text-muted-foreground">Remaining stake allowed</p>
                         </div>
                         <span className="px-3 py-1 font-bold rounded-lg text-xs border border-green-500/30 bg-green-500/10 text-green-400">
-                          ${parseFloat(String(currentDrawDetail?.p3_remaining_megaball_bet_limit || currentDrawDetail?.p4_remaining_megaball_bet_limit || '400')).toFixed(2)}
+                          ${parseFloat(String(megaRemainingRaw ?? '0')).toFixed(2)}
                         </span>
                       </div>
+                      )}
 
-                      {monstaballGame && (
+                      {soldOutMonstaGame && (
                         <div className="p-4 border border-border rounded-xl bg-white/[0.02] flex justify-between items-center">
                           <div>
-                            <h4 className="font-bold text-sm text-foreground">Monstaball Bet Limit</h4>
+                            <h4 className="font-bold text-sm text-foreground">Pick {soldOutPickType} Monstaball Bet Limit</h4>
                             <p className="text-[10px] text-muted-foreground">Remaining stake allowed</p>
                           </div>
                           <span className="px-3 py-1 font-bold rounded-lg text-xs border border-green-500/30 bg-green-500/10 text-green-400">
-                            ${parseFloat(String(currentDrawDetail?.p3_remaining_monstaball_bet_limit || currentDrawDetail?.p4_remaining_monstaball_bet_limit || '300')).toFixed(2)}
+                            ${parseFloat(String(monstaRemainingRaw ?? '0')).toFixed(2)}
                           </span>
                         </div>
                       )}
                     </div>
                   </div>
+                  )}
 
-                  {/* Sold Out Numbers Section */}
+                  {/* Search Specific Number Limit Section */}
                   <div className="space-y-4">
-                    <h3 className="text-sm font-bold text-primary uppercase tracking-wider">Number Bet Limits</h3>
+                    <h3 className="text-sm font-bold text-primary uppercase tracking-wider">
+                      Number Bet Limits (Pick {soldOutPickType})
+                    </h3>
+
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault()
+                        if (limitSearchNumber.length === expectedSearchLen) {
+                          fetchSearchedNumberLimit(limitSearchNumber, soldOutPickType, selectedSoldOutDrawTime)
+                        } else {
+                          setLimitSearchError(`Please enter a ${expectedSearchLen}-digit Pick ${soldOutPickType} number.`)
+                        }
+                      }}
+                      className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center"
+                    >
+                      <div className="relative flex-1 max-w-sm">
+                        <Search className="size-4 text-muted-foreground absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          maxLength={expectedSearchLen}
+                          value={limitSearchNumber}
+                          onChange={(e) => {
+                            const digitsOnly = e.target.value.replace(/\D/g, '').slice(0, expectedSearchLen)
+                            setLimitSearchNumber(digitsOnly)
+                          }}
+                          placeholder={`Search Pick ${soldOutPickType} number (e.g. ${soldOutPickType === 3 ? '145' : '1456'})`}
+                          className="w-full bg-background border border-border rounded-xl pl-10 pr-9 py-2.5 text-sm font-mono font-bold text-foreground placeholder:font-sans placeholder:font-normal placeholder:text-muted-foreground focus:outline-none focus:border-primary"
+                        />
+                        {limitSearchNumber && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setLimitSearchNumber('')
+                              setLimitSearchResult(null)
+                              setLimitSearchError(null)
+                            }}
+                            aria-label="Clear number search"
+                            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-1"
+                          >
+                            <X className="size-3.5" />
+                          </button>
+                        )}
+                      </div>
+                      <Button
+                        type="submit"
+                        disabled={limitSearchNumber.length !== expectedSearchLen || limitSearchLoading}
+                        className="rounded-xl px-5 py-2.5 text-xs font-extrabold uppercase"
+                      >
+                        {limitSearchLoading ? 'Checking...' : 'Check Limit'}
+                      </Button>
+                    </form>
+
+                    {/* Search Result Box */}
+                    {limitSearchLoading && (
+                      <div className="p-4 border border-border/50 rounded-xl bg-white/[0.02] text-xs text-muted-foreground flex items-center gap-2">
+                        <RefreshCw className="size-4 animate-spin text-primary" />
+                        Checking remaining limit for #{limitSearchNumber}...
+                      </div>
+                    )}
+
+                    {!limitSearchLoading && limitSearchError && (
+                      <div className="p-4 border border-red-500/30 rounded-xl bg-red-500/5 text-xs text-red-400 font-semibold">
+                        {limitSearchError}
+                      </div>
+                    )}
+
+                    {!limitSearchLoading && !limitSearchError && limitSearchResult && (
+                      <div className={`p-4 border rounded-xl flex flex-wrap items-center justify-between gap-4 ${
+                        limitSearchResult.remainingBet <= 0
+                          ? 'border-red-500/40 bg-red-500/5'
+                          : 'border-primary/40 bg-primary/5'
+                      }`}>
+                        <div className="flex items-center gap-3">
+                          <span className={`px-3 py-1.5 rounded-lg font-mono text-lg font-black border ${
+                            limitSearchResult.remainingBet <= 0
+                              ? 'border-red-500/40 bg-red-500/10 text-red-400'
+                              : 'border-primary/40 bg-primary/10 text-primary'
+                          }`}>
+                            #{limitSearchResult.number}
+                          </span>
+                          <div>
+                            <h4 className="font-bold text-sm text-foreground">
+                              Pick {limitSearchResult.pickType} Number Limit
+                            </h4>
+                            <p className="text-[11px] text-muted-foreground">
+                              Draw: {formatDrawTimeToLocal(limitSearchResult.drawTime).timeOnly || limitSearchResult.drawTime}
+                              {limitSearchResult.actualLimit > 0 ? ` · Max Limit: $${limitSearchResult.actualLimit.toFixed(2)}` : ''}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <span className="block text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">
+                            Remaining Limit
+                          </span>
+                          {limitSearchResult.remainingBet <= 0 ? (
+                            <span className="inline-block mt-0.5 px-3 py-1 font-extrabold rounded-lg text-xs border border-red-500/40 bg-red-500/10 text-red-400 uppercase">
+                              SOLD OUT
+                            </span>
+                          ) : (
+                            <span className="inline-block mt-0.5 px-3 py-1 font-extrabold rounded-lg text-sm border border-green-500/30 bg-green-500/10 text-green-400">
+                              ${limitSearchResult.remainingBet.toFixed(2)}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Sold Out Numbers Grid for Selected Pick Type */}
                     {soldOutLoading ? (
                       <div className="py-8 text-center text-muted-foreground text-xs flex items-center justify-center gap-2">
                         <RefreshCw className="size-4 animate-spin text-primary" /> Loading limit data...
                       </div>
-                    ) : soldOutNumbers.length === 0 ? (
+                    ) : filteredSoldOutNumbers.length === 0 ? (
                       <div className="p-6 border border-border/40 rounded-xl bg-[#0a0a0a] text-center space-y-2">
                         <Clock className="size-8 text-primary mx-auto opacity-70" />
-                        <p className="text-sm font-semibold text-foreground">All numbers are currently available</p>
+                        <p className="text-sm font-semibold text-foreground">
+                          All Pick {soldOutPickType} numbers are currently available
+                        </p>
                         <p className="text-xs text-muted-foreground">
-                          No numbers are sold out for {formatDrawTimeToLocal(selectedSoldOutDrawTime).timeOnly || selectedSoldOutDrawTime}.
+                          No Pick {soldOutPickType} numbers are sold out for {formatDrawTimeToLocal(selectedSoldOutDrawTime).timeOnly || selectedSoldOutDrawTime}.
                         </p>
                       </div>
                     ) : (
-                      <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-3">
-                        {soldOutNumbers.map((num) => (
-                          <div
-                            key={num}
-                            className="p-3 border border-red-500/30 bg-red-500/5 rounded-xl flex flex-col items-center justify-between text-center"
-                          >
-                            <span className="text-base font-black text-red-400 font-mono">#{num}</span>
-                            <span className="text-[10px] font-bold text-red-400/90 mt-1 uppercase">SOLD OUT</span>
-                          </div>
-                        ))}
+                      <div className="space-y-2">
+                        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                          Sold Out Pick {soldOutPickType} Numbers
+                        </p>
+                        <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-3">
+                          {filteredSoldOutNumbers.map((num) => (
+                            <div
+                              key={num}
+                              className="p-3 border border-red-500/30 bg-red-500/5 rounded-xl flex flex-col items-center justify-between text-center"
+                            >
+                              <span className="text-base font-black text-red-400 font-mono">#{num}</span>
+                              <span className="text-[10px] font-bold text-red-400/90 mt-1 uppercase">SOLD OUT</span>
+                            </div>
+                          ))}
+                        </div>
                       </div>
                     )}
                   </div>
                 </div>
-              )}
+                )
+              })()}
             </CardContent>
           </Card>
         )}
