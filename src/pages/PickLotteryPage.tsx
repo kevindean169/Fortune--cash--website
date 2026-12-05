@@ -467,9 +467,9 @@ export function PickLotteryPage() {
       }
       const gameId = gameType === 'straight' ? 1 : 2
       const held = cart
-        .filter((c) => c.drawTime === drawTime && c.number === trimmedNum && c.gameId === gameId)
+        .filter((c) => c.pickType === pickType && c.drawTime === drawTime && c.number === trimmedNum && c.gameId === gameId)
         .reduce((sum, c) => sum + c.amount, 0)
-      return Math.max(0, baseLimit - held)
+      return Math.max(0, Number((baseLimit - held).toFixed(2)))
     }
 
     if (gameType === 'mega') {
@@ -477,9 +477,9 @@ export function PickLotteryPage() {
         ? (numberData ? numberData.p3_mega : parseFloat(detail.p3_remaining_megaball_bet_limit || '0'))
         : (numberData ? numberData.p4_mega : parseFloat(detail.p4_remaining_megaball_bet_limit || '0'))
       const held = cart
-        .filter((c) => c.drawTime === drawTime && c.gameId === 3)
+        .filter((c) => c.pickType === pickType && c.drawTime === drawTime && c.gameId === 3)
         .reduce((sum, c) => sum + c.amount, 0)
-      return Math.max(0, megaLimit - held)
+      return Math.max(0, Number((megaLimit - held).toFixed(2)))
     }
 
     if (gameType === 'monsta') {
@@ -487,9 +487,9 @@ export function PickLotteryPage() {
         ? (numberData ? numberData.p3_monsta : parseFloat(detail.p3_remaining_monstaball_bet_limit || '0'))
         : (numberData ? numberData.p4_monsta : parseFloat(detail.p4_remaining_monstaball_bet_limit || '0'))
       const held = cart
-        .filter((c) => c.drawTime === drawTime && c.gameId === 4)
+        .filter((c) => c.pickType === pickType && c.drawTime === drawTime && c.gameId === 4)
         .reduce((sum, c) => sum + c.amount, 0)
-      return Math.max(0, monstaLimit - held)
+      return Math.max(0, Number((monstaLimit - held).toFixed(2)))
     }
 
     return Infinity
