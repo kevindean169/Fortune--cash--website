@@ -45,10 +45,10 @@ function SnowflakeSvg({ size, color }: { size: number; color: string }) {
   )
 }
 
-function SantaHat3DImg({ className }: { className: string }) {
+function SantaHat3DImg({ className, src = '/santa-hat-3d.png' }: { className: string; src?: string }) {
   return (
     <img
-      src="/santa-hat-3d.png"
+      src={src}
       alt=""
       aria-hidden="true"
       draggable={false}
@@ -94,7 +94,10 @@ export function SeasonalLogoAccent() {
   if (!isChristmasActive()) return null
 
   return (
-    <SantaHat3DImg className="pointer-events-none absolute -top-1.5 -left-3.5 w-8 h-6 sm:w-9 sm:h-7 object-contain -rotate-[22deg] drop-shadow-[0_3px_6px_rgba(0,0,0,0.85)] z-10 select-none" />
+    <SantaHat3DImg
+      src="/santa-hat-3d-wear.png"
+      className="pointer-events-none absolute -left-2.5 -top-2 sm:-left-3 sm:-top-2.5 w-8 h-6 sm:w-9 sm:h-[30px] object-contain -rotate-[23deg] drop-shadow-[0_3px_6px_rgba(0,0,0,0.85)] z-10 select-none"
+    />
   )
 }
 
@@ -151,7 +154,10 @@ export function SeasonalCardCap() {
       className="pointer-events-none absolute inset-x-0 -top-1.5 z-30 select-none"
     >
       <CardSnowCapSvg />
-      <SantaHat3DImg className="absolute -left-3.5 -top-6 sm:-left-4 sm:-top-7 w-16 h-13 sm:w-20 sm:h-16 object-contain -rotate-12 drop-shadow-[0_6px_12px_rgba(0,0,0,0.9)]" />
+      <SantaHat3DImg
+        src="/santa-hat-3d-wear.png"
+        className="absolute -left-[20px] -top-[20px] sm:-left-[23px] sm:-top-[23px] w-20 h-16 sm:w-24 sm:h-[78px] object-contain -rotate-[23deg] drop-shadow-[0_6px_12px_rgba(0,0,0,0.9)]"
+      />
     </div>
   )
 }
