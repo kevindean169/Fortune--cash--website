@@ -156,7 +156,7 @@ export function SeasonalCardCap() {
       <CardSnowCapSvg />
       <SantaHat3DImg
         src="/santa-hat-3d-wear.png"
-        className="absolute -left-[20px] -top-[20px] sm:-left-[23px] sm:-top-[23px] w-20 h-16 sm:w-24 sm:h-[78px] object-contain -rotate-[23deg] drop-shadow-[0_6px_12px_rgba(0,0,0,0.9)]"
+        className="absolute -left-[24px] -top-[25px] sm:-left-[27px] sm:-top-[28px] w-20 h-16 sm:w-24 sm:h-[78px] object-contain -rotate-[23deg] drop-shadow-[0_6px_12px_rgba(0,0,0,0.9)]"
       />
     </div>
   )
