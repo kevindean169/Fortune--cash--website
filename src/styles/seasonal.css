@@ -1,0 +1,56 @@
+@keyframes seasonal-snow-fall {
+  0% {
+    transform: translate3d(0, -8vh, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(var(--snow-drift, 18px), 50vh, 0) rotate(180deg);
+  }
+  100% {
+    transform: translate3d(calc(var(--snow-drift, 18px) * -0.5), 108vh, 0) rotate(360deg);
+  }
+}
+
+@keyframes seasonal-light-twinkle {
+  0%, 100% {
+    opacity: 0.45;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+}
+
+.seasonal-snowflake {
+  position: absolute;
+  top: -6vh;
+  border-radius: 9999px;
+  animation: seasonal-snow-fall var(--snow-duration, 14s) linear var(--snow-delay, 0s) infinite;
+  will-change: transform;
+}
+
+.seasonal-light-bulb {
+  animation: seasonal-light-twinkle var(--bulb-duration, 3s) ease-in-out var(--bulb-delay, 0s) infinite;
+}
+
+@keyframes seasonal-ornament-sway {
+  0%, 100% {
+    transform: rotate(-2.5deg);
+  }
+  50% {
+    transform: rotate(2.5deg);
+  }
+}
+
+.seasonal-ornament-sway {
+  transform-origin: 50% 4px;
+  animation: seasonal-ornament-sway 4.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .seasonal-snowflake,
+  .seasonal-light-bulb,
+  .seasonal-ornament-sway {
+    animation: none !important;
+  }
+}

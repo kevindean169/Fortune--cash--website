@@ -10,6 +10,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '@/context/AuthContext'
 import { useTabManagement } from '@/context/TabManagementContext'
 import { formatUsd } from '@/lib/currency'
+import { SeasonalLogoAccent } from '@/components/SeasonalDecor'
 
 const mainNav = [
   { id: 'lotteries', label: 'Lotteries', icon: <Ticket className="size-4" /> },
@@ -161,8 +162,9 @@ export function Navigation() {
             <Link
               to="/"
               onClick={handleNavigate}
-              className="flex items-center group"
+              className="relative flex items-center group"
             >
+              <SeasonalLogoAccent />
               <img src="/favicon.png" alt="Fortune Logo" className="h-10 sm:h-12 w-auto object-contain drop-shadow-[0_0_15px_rgba(224,172,44,0.3)] group-hover:scale-105 transition-transform" style={{ mixBlendMode: 'screen' }} />
             </Link>
           </div>

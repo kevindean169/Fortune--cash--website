@@ -10,6 +10,7 @@ import {
 import { GAMES } from '@/lib/fortune-data'
 import { useNavigate } from 'react-router-dom'
 import { useTabManagement } from '@/context/TabManagementContext'
+import { SeasonalHeroBadge, SeasonalSnowCap } from '@/components/SeasonalDecor'
 
 function WhatsAppIcon({ className }: { className?: string }) {
   return (
@@ -200,6 +201,7 @@ export function HomePage() {
 
             {/* Left Content */}
             <div className="w-[60%] sm:w-[50%] lg:w-[45%] flex flex-col z-20 relative pt-2 lg:pt-0">
+              <SeasonalHeroBadge />
               <h1 className="text-3xl min-[380px]:text-4xl sm:text-5xl lg:text-6xl xl:text-[4.5rem] font-black text-white leading-[1.05] tracking-tight">
                 YOUR <br className="lg:hidden" /> NEXT <br />
                 <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#fce293] via-[#d4af37] to-[#c79844] drop-shadow-[0_2px_10px_rgba(199,152,68,0.2)]">
@@ -858,7 +860,9 @@ export function HomePage() {
           </div>
 
           {/* CTA Card */}
-          <div className="flex flex-col md:flex-row items-center justify-between gap-8 bg-black border border-border/60 rounded-3xl p-8 lg:p-12 relative overflow-hidden group hover:border-primary/40 transition-colors">
+          <div className="relative">
+            <SeasonalSnowCap />
+            <div className="flex flex-col md:flex-row items-center justify-between gap-8 bg-black border border-border/60 rounded-3xl p-8 lg:p-12 relative overflow-hidden group hover:border-primary/40 transition-colors">
             <div className="absolute inset-0 opacity-30 pointer-events-none">
               <img src="/lottery-cta-bg.jpg" alt="" className="w-full h-full object-cover object-center grayscale contrast-125 brightness-50 group-hover:scale-105 transition-transform duration-700" />
             </div>
@@ -892,6 +896,7 @@ export function HomePage() {
                 View My Tickets
               </Button>
             </div>
+          </div>
           </div>
 
         </div>
