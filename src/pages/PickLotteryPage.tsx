@@ -678,18 +678,17 @@ export function PickLotteryPage() {
       return
     }
 
-    // Require main bet before Megaball or Monstaball
-    if ((mega > 0 || monsta > 0) && straight <= 0 && box <= 0) {
-      showAlert('You cannot place bets on Megaball or Monstaball without placing a Straight or Box bet first.')
+    // Require Straight bet before Megaball or Monstaball (Box alone is not enough)
+    if ((mega > 0 || monsta > 0) && straight <= 0) {
+      showAlert('You cannot place bets on Megaball or Monstaball without placing a Straight bet first.')
       return
     }
-    const maxMainBet = Math.max(straight, box)
-    if (mega > maxMainBet) {
-      showAlert('Megaball bet amount cannot be greater than the Straight or Box bet amount.')
+    if (mega > straight) {
+      showAlert('Megaball bet amount cannot be greater than the Straight bet amount.')
       return
     }
-    if (monsta > maxMainBet) {
-      showAlert('Monstaball bet amount cannot be greater than the Straight or Box bet amount.')
+    if (monsta > straight) {
+      showAlert('Monstaball bet amount cannot be greater than the Straight bet amount.')
       return
     }
     if (monsta > 0 && mega <= 0) {
@@ -1079,7 +1078,7 @@ export function PickLotteryPage() {
       },
     ]
 
-    const hasMainBet = (parseFloat(straightBet) || 0) > 0 || (parseFloat(boxBet) || 0) > 0
+    const hasStraightBet = (parseFloat(straightBet) || 0) > 0
 
     if (megaballGame) {
       list.push({
@@ -1092,7 +1091,7 @@ export function PickLotteryPage() {
           ? megaballGame.bet_option
           : ['5', '10', '20', '50'],
         limitInfo: getMinRemainingLimit('mega'),
-        isDisabled: !hasMainBet,
+        isDisabled: !hasStraightBet,
       })
     }
 
@@ -1107,12 +1106,22 @@ export function PickLotteryPage() {
           ? monstaballGame.bet_option
           : ['5', '10', '20', '50'],
         limitInfo: getMinRemainingLimit('monsta'),
-        isDisabled: !hasMainBet || (parseFloat(megaballBet) || 0) <= 0,
+        isDisabled: !hasStraightBet || (parseFloat(megaballBet) || 0) <= 0,
       })
     }
 
     return list
   }, [currentPrices, straightBet, boxBet, megaballBet, monstaballBet, straightGame, boxGame, megaballGame, monstaballGame, getMinRemainingLimit])
+
+  // Clear dependent bonus bets if Straight or Megaball is cleared
+  useEffect(() => {
+    if ((parseFloat(straightBet) || 0) <= 0) {
+      if (megaballBet !== '') setMegaballBet('')
+      if (monstaballBet !== '') setMonstaballBet('')
+    } else if ((parseFloat(megaballBet) || 0) <= 0 && monstaballBet !== '') {
+      setMonstaballBet('')
+    }
+  }, [straightBet, megaballBet, monstaballBet])
 
   const openAmountPad = (gameKey: string) => {
     if (selectedDrawTimes.length === 0) {
@@ -1130,10 +1139,10 @@ export function PickLotteryPage() {
     }
     const targetGame = activeGames.find((g) => g.key === gameKey)
     if (targetGame?.isDisabled) {
-      if (gameKey === 'monstaball') {
+      if (gameKey === 'monstaball' && (parseFloat(straightBet) || 0) > 0) {
         showAlert('Please enter a Megaball bet amount first.')
       } else {
-        showAlert('Please enter a Straight or Box bet amount first.')
+        showAlert('Please enter a Straight bet amount first.')
       }
       return
     }
@@ -1156,9 +1165,9 @@ export function PickLotteryPage() {
       maxAllowed = Math.min(maxAllowed, Math.max(...currentGame.presets.map(Number)))
     }
     if (editingGameKey === 'megaball') {
-      const mainTotal = Math.max(parseFloat(straightBet) || 0, parseFloat(boxBet) || 0)
-      if (mainTotal > 0) {
-        maxAllowed = Math.min(maxAllowed, mainTotal)
+      const straightAmt = parseFloat(straightBet) || 0
+      if (straightAmt > 0) {
+        maxAllowed = Math.min(maxAllowed, straightAmt)
       }
     } else if (editingGameKey === 'monstaball') {
       const megaAmt = parseFloat(megaballBet) || 0
@@ -1181,9 +1190,9 @@ export function PickLotteryPage() {
         maxAllowed = Math.min(maxAllowed, Math.max(...targetGame.presets.map(Number)))
       }
       if (editingGameKey === 'megaball') {
-        const mainTotal = Math.max(parseFloat(straightBet) || 0, parseFloat(boxBet) || 0)
-        if (mainTotal > 0) {
-          maxAllowed = Math.min(maxAllowed, mainTotal)
+        const straightAmt = parseFloat(straightBet) || 0
+        if (straightAmt > 0) {
+          maxAllowed = Math.min(maxAllowed, straightAmt)
         }
       } else if (editingGameKey === 'monstaball') {
         const megaAmt = parseFloat(megaballBet) || 0
@@ -1628,9 +1637,9 @@ export function PickLotteryPage() {
                                   return <p className="text-red-400 text-[11px] font-semibold mt-1.5 leading-tight">Exceeds limit (${lim})</p>
                                 }
                                 if (game.key === 'megaball') {
-                                  const mainBet = Math.max(parseFloat(straightBet) || 0, parseFloat(boxBet) || 0)
-                                  if (amtVal > mainBet) {
-                                    return <p className="text-red-400 text-[11px] font-semibold mt-1.5 leading-tight">Cannot be greater than Straight or Box bet.</p>
+                                  const straightAmt = parseFloat(straightBet) || 0
+                                  if (amtVal > straightAmt) {
+                                    return <p className="text-red-400 text-[11px] font-semibold mt-1.5 leading-tight">Cannot be greater than Straight bet.</p>
                                   }
                                 }
                                 if (game.key === 'monstaball') {
@@ -1648,6 +1657,7 @@ export function PickLotteryPage() {
                                   <button
                                     key={val}
                                     type="button"
+                                    disabled={isDisabled}
                                     onClick={() => {
                                       if (selectedDrawTimes.length === 0 || !betNumber.trim()) {
                                         showAlert('Please select draw time(s) and bet number first.')
@@ -2007,9 +2017,9 @@ export function PickLotteryPage() {
                         : Infinity
                       let ruleWarning = ''
                       if (editingGameKey === 'megaball') {
-                        const mainBet = Math.max(parseFloat(straightBet) || 0, parseFloat(boxBet) || 0)
-                        if (mainBet > 0 && enteredVal > mainBet) {
-                          ruleWarning = 'Cannot be greater than Straight or Box bet.'
+                        const straightAmt = parseFloat(straightBet) || 0
+                        if (straightAmt > 0 && enteredVal > straightAmt) {
+                          ruleWarning = 'Cannot be greater than Straight bet.'
                         }
                       } else if (editingGameKey === 'monstaball') {
                         const megaBet = parseFloat(megaballBet) || 0
