@@ -3,6 +3,7 @@ import { ShieldCheck, Phone, HelpCircle, FileText, Lock } from 'lucide-react'
 import type { PageId } from '@/lib/fortune-data'
 
 import { Link } from 'react-router-dom'
+import { SeasonalFooterBadge } from '@/components/SeasonalDecor'
 
 export function Footer() {
   return (
@@ -18,10 +19,11 @@ export function Footer() {
             <p className="text-sm text-muted-foreground leading-relaxed">
               Jamaica's trusted online lottery platform. Licensed, secure, and committed to responsible gaming.
             </p>
-            <div className="flex items-center gap-2 mt-4">
+            <div className="flex flex-wrap items-center gap-2 mt-4">
               <div className="flex items-center gap-1.5 rounded-md border border-border/50 px-2 py-1 text-xs text-muted-foreground">
                 <Lock className="size-3 text-primary" /> SSL Secured
               </div>
+              <SeasonalFooterBadge />
             </div>
           </div>
 

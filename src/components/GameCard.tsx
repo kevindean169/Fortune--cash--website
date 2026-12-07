@@ -2,6 +2,7 @@ import { useNavigate } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import type { APILottery } from '@/types/lottery'
 import { useDateTimeCountdown } from '@/hooks/useDateTimeCountdown'
+import { SeasonalCardCap } from '@/components/SeasonalDecor'
 
 const isNotStarted = (startDateTime: string) => {
   if (!startDateTime) return false
@@ -68,9 +69,11 @@ export function GameCard({ game }: { game: APILottery }) {
 
   return (
     <div
-      className="bg-fortune-card border border-border/60 rounded-xl flex overflow-hidden shadow-[0_0_10px_rgba(224,172,44,0.05)] hover:shadow-[0_0_20px_rgba(224,172,44,0.15)] hover:-translate-y-1 transition-all duration-300 group cursor-pointer"
+      className="relative hover:-translate-y-1 transition-all duration-300 group cursor-pointer"
       onClick={() => routerNavigate(infoPath)}
     >
+      <SeasonalCardCap />
+      <div className="bg-fortune-card border border-border/60 rounded-xl flex overflow-hidden shadow-[0_0_10px_rgba(224,172,44,0.05)] group-hover:shadow-[0_0_20px_rgba(224,172,44,0.15)]">
       {/* Left: Image */}
       <div className="w-[38%] sm:w-[32%] relative shrink-0 bg-background overflow-hidden">
         <img
@@ -141,6 +144,7 @@ export function GameCard({ game }: { game: APILottery }) {
         >
           Bet Now
         </Button>
+      </div>
       </div>
     </div>
   )
