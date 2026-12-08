@@ -309,19 +309,6 @@ export function SeasonalGroundSnow() {
   )
 }
 
-export function SeasonalHeroBadge() {
-  if (!isChristmasActive()) return null
-
-  return (
-    <div className="inline-flex items-center gap-2 rounded-full border border-[#e0ac2c]/35 bg-gradient-to-r from-red-950/60 via-black/70 to-emerald-950/60 px-3 py-1 mb-3 shadow-[0_0_16px_rgba(224,172,44,0.18)] backdrop-blur-sm w-fit">
-      <span aria-hidden="true" className="text-xs text-[#fde047]">❄</span>
-      <span className="text-[10px] sm:text-xs font-bold uppercase tracking-widest text-[#fce293]">
-        Happy Holidays • Festive Draws
-      </span>
-    </div>
-  )
-}
-
 export function SeasonalFooterBadge() {
   if (!isChristmasActive()) return null
 

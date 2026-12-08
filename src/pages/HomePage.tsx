@@ -10,7 +10,7 @@ import {
 import { GAMES } from '@/lib/fortune-data'
 import { useNavigate } from 'react-router-dom'
 import { useTabManagement } from '@/context/TabManagementContext'
-import { SeasonalHeroBadge, SeasonalSnowCap } from '@/components/SeasonalDecor'
+import { SeasonalSnowCap } from '@/components/SeasonalDecor'
 
 function WhatsAppIcon({ className }: { className?: string }) {
   return (
@@ -201,7 +201,6 @@ export function HomePage() {
 
             {/* Left Content */}
             <div className="w-[60%] sm:w-[50%] lg:w-[45%] flex flex-col z-20 relative pt-2 lg:pt-0">
-              <SeasonalHeroBadge />
               <h1 className="text-3xl min-[380px]:text-4xl sm:text-5xl lg:text-6xl xl:text-[4.5rem] font-black text-white leading-[1.05] tracking-tight">
                 YOUR <br className="lg:hidden" /> NEXT <br />
                 <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#fce293] via-[#d4af37] to-[#c79844] drop-shadow-[0_2px_10px_rgba(199,152,68,0.2)]">
