@@ -238,26 +238,26 @@ export function HomePage() {
               {/* Desktop Features Box */}
               <div className="hidden lg:flex flex-row justify-between items-center mt-6 py-3 px-5 xl:py-4 xl:px-6 bg-[#0a0a0a] border border-white/5 rounded-xl w-full max-w-[500px] xl:max-w-[550px] shadow-2xl relative z-20">
                 <div className="flex flex-row items-center gap-2 xl:gap-3 flex-1 justify-center">
-                  <Zap className="text-[#ffc107] size-5 xl:size-6" strokeWidth={2.5} />
+                  <Zap className="text-[#ffc107] size-6 xl:size-7" strokeWidth={2.5} />
                   <div className="flex flex-col">
-                    <span className="text-[9px] xl:text-[10px] font-black text-white uppercase leading-[1.1] tracking-wide">Instant</span>
-                    <span className="text-[9px] xl:text-[10px] font-black text-white uppercase leading-[1.1] tracking-wide">Payouts</span>
+                    <span className="text-[11px] xl:text-[13px] font-semibold text-white uppercase leading-[1.1] tracking-wide">Instant</span>
+                    <span className="text-[11px] xl:text-[13px] font-semibold text-white uppercase leading-[1.1] tracking-wide">Payouts</span>
                   </div>
                 </div>
                 <div className="w-[1px] h-8 xl:h-10 bg-white/10" />
                 <div className="flex flex-row items-center gap-2 xl:gap-3 flex-1 justify-center">
-                  <ShieldCheck className="text-[#ffc107] size-5 xl:size-6" strokeWidth={2.5} />
+                  <ShieldCheck className="text-[#ffc107] size-6 xl:size-7" strokeWidth={2.5} />
                   <div className="flex flex-col">
-                    <span className="text-[9px] xl:text-[10px] font-black text-white uppercase leading-[1.1] tracking-wide">Secure</span>
-                    <span className="text-[9px] xl:text-[10px] font-black text-white uppercase leading-[1.1] tracking-wide">& Fair</span>
+                    <span className="text-[11px] xl:text-[13px] font-semibold text-white uppercase leading-[1.1] tracking-wide">Secure</span>
+                    <span className="text-[11px] xl:text-[13px] font-semibold text-white uppercase leading-[1.1] tracking-wide">& Fair</span>
                   </div>
                 </div>
                 <div className="w-[1px] h-8 xl:h-10 bg-white/10" />
                 <div className="flex flex-row items-center gap-2 xl:gap-3 flex-1 justify-center">
-                  <CalendarDays className="text-[#ffc107] size-5 xl:size-6" strokeWidth={2.5} />
+                  <CalendarDays className="text-[#ffc107] size-6 xl:size-7" strokeWidth={2.5} />
                   <div className="flex flex-col">
-                    <span className="text-[9px] xl:text-[10px] font-black text-white uppercase leading-[1.1] tracking-wide">Daily</span>
-                    <span className="text-[9px] xl:text-[10px] font-black text-white uppercase leading-[1.1] tracking-wide">Draws</span>
+                    <span className="text-[11px] xl:text-[13px] font-semibold text-white uppercase leading-[1.1] tracking-wide">Daily</span>
+                    <span className="text-[11px] xl:text-[13px] font-semibold text-white uppercase leading-[1.1] tracking-wide">Draws</span>
                   </div>
                 </div>
               </div>
