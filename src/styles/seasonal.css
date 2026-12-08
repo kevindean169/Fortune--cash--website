@@ -29,6 +29,15 @@
   will-change: transform;
 }
 
+.seasonal-light-layer {
+  animation: seasonal-light-fade 3.2s ease-in-out infinite;
+}
+
+@keyframes seasonal-light-fade {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.25; }
+}
+
 .seasonal-light-bulb {
   animation: seasonal-light-twinkle var(--bulb-duration, 3s) ease-in-out var(--bulb-delay, 0s) infinite;
 }
@@ -47,8 +56,100 @@
   animation: seasonal-ornament-sway 4.5s ease-in-out infinite;
 }
 
+@keyframes seasonal-sparkle {
+  0%, 100% { opacity: 0.15; transform: scale(0.6); }
+  50% { opacity: 1; transform: scale(1.5); }
+}
+
+.seasonal-sparkle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: seasonal-sparkle 3.4s ease-in-out infinite;
+}
+
+@keyframes seasonal-card-flake {
+  0% { opacity: 0; transform: translate(0, 0) rotate(0deg) scale(0.7); }
+  18% { opacity: 0.95; }
+  100% { opacity: 0; transform: translate(var(--fl-drift, 0), 54px) rotate(var(--fl-rot, 60deg)) scale(1); }
+}
+
+.seasonal-card-flake {
+  animation: seasonal-card-flake var(--fl-dur, 7s) ease-in var(--fl-delay, 0s) infinite;
+  will-change: transform, opacity;
+}
+
+
+
+
+
+
+@keyframes seasonal-scene-wave {
+  0%, 100% { transform: rotate(-24deg); }
+  50% { transform: rotate(18deg); }
+}
+
+@keyframes seasonal-scene-hat {
+  0%, 100% { transform: rotate(-5deg); }
+  50% { transform: rotate(7deg); }
+}
+
+@keyframes seasonal-scene-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-1.6px); }
+}
+
+@keyframes seasonal-scene-head {
+  0%, 100% { transform: rotate(-3deg); }
+  50% { transform: rotate(4deg); }
+}
+
+@keyframes seasonal-scene-ear {
+  0%, 72%, 100% { transform: rotate(0deg); }
+  82% { transform: rotate(-16deg); }
+}
+
+@keyframes seasonal-scene-breath {
+  0% { opacity: 0; transform: translate(0, 0) scale(0.4); }
+  25% { opacity: 0.85; }
+  100% { opacity: 0; transform: translate(-8px, -12px) scale(2.6); }
+}
+
+@keyframes seasonal-scene-flicker {
+  0%, 100% { opacity: 0.9; }
+  30% { opacity: 0.6; }
+  55% { opacity: 1; }
+  80% { opacity: 0.7; }
+}
+
+@keyframes seasonal-scene-flake {
+  0% { opacity: 0; transform: translate(0, 0); }
+  15% { opacity: 0.95; }
+  100% { opacity: 0; transform: translate(6px, 58px); }
+}
+
+.seasonal-scene-wave { animation: seasonal-scene-wave 0.9s ease-in-out infinite; transform-origin: 0 0; }
+.seasonal-scene-hat { animation: seasonal-scene-hat 1.8s ease-in-out infinite; transform-origin: 0 0; }
+.seasonal-scene-bob { animation: seasonal-scene-bob 2.4s ease-in-out infinite; }
+.seasonal-scene-head { animation: seasonal-scene-head 3.2s ease-in-out infinite; transform-origin: 6px -6px; }
+.seasonal-scene-ear { animation: seasonal-scene-ear 4s ease-in-out infinite; transform-origin: 28px -47px; }
+.seasonal-scene-breath { animation: seasonal-scene-breath 3.4s ease-out infinite; }
+.seasonal-scene-breath.b2 { animation-delay: -1.7s; }
+.seasonal-scene-flicker { animation: seasonal-scene-flicker 2.6s ease-in-out infinite; }
+.seasonal-scene-flake { animation: seasonal-scene-flake var(--sf-dur, 5s) ease-in var(--sf-delay, 0s) infinite; }
+
 @media (prefers-reduced-motion: reduce) {
+  .seasonal-scene-wave,
+  .seasonal-scene-hat,
+  .seasonal-scene-bob,
+  .seasonal-scene-head,
+  .seasonal-scene-ear,
+  .seasonal-scene-breath,
+  .seasonal-scene-flicker,
+  .seasonal-scene-flake,
+  .seasonal-card-flake,
+  .seasonal-sparkle,
   .seasonal-snowflake,
+  .seasonal-light-layer,
   .seasonal-light-bulb,
   .seasonal-ornament-sway {
     animation: none !important;

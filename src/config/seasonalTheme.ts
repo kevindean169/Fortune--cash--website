@@ -1,13 +1,11 @@
 /**
- * Temporary Seasonal / Festival Theme Config
+ * Temporary Christmas decoration switch.
  *
- * Set ACTIVE_FESTIVAL to `null` to turn off all seasonal decorations
- * cleanly across the entire site in one place.
+ *   true  -> all Christmas decorations are shown across the site
+ *   false -> everything is back to normal (no decoration is rendered)
  */
-export type SeasonalFestival = 'christmas' | null
-
-export const ACTIVE_FESTIVAL: SeasonalFestival = 'christmas'
+export const CHRISTMAS_ENABLED = true
 
 export function isChristmasActive(): boolean {
-  return ACTIVE_FESTIVAL === 'christmas'
+  return CHRISTMAS_ENABLED
 }
