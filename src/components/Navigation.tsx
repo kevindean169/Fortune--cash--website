@@ -10,7 +10,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '@/context/AuthContext'
 import { useTabManagement } from '@/context/TabManagementContext'
 import { formatUsd } from '@/lib/currency'
-import { SeasonalLogoAccent } from '@/components/SeasonalDecor'
+import { SeasonalLogoAccent, SeasonalLights } from '@/components/SeasonalDecor'
 
 const mainNav = [
   { id: 'lotteries', label: 'Lotteries', icon: <Ticket className="size-4" /> },
@@ -141,6 +141,7 @@ export function Navigation() {
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border/50 bg-background/95 backdrop-blur-md">
+      <SeasonalLights />
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex h-16 items-center justify-between">
           {/* Left section: Back Button & Logo */}

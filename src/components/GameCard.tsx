@@ -2,7 +2,7 @@ import { useNavigate } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import type { APILottery } from '@/types/lottery'
 import { useDateTimeCountdown } from '@/hooks/useDateTimeCountdown'
-import { SeasonalCardCap } from '@/components/SeasonalDecor'
+import { SeasonalCardCap, SeasonalButtonSnow } from '@/components/SeasonalDecor'
 
 const isNotStarted = (startDateTime: string) => {
   if (!startDateTime) return false
@@ -140,8 +140,9 @@ export function GameCard({ game }: { game: APILottery }) {
         <Button
           size="sm"
           onClick={(e) => { e.stopPropagation(); navigate(`${path}?id=${game.id}`) }}
-          className="w-[80%] self-end gold-gradient text-white font-bold rounded-lg h-9 hover:opacity-90 transition-all text-xs tracking-wide shadow-md"
+          className="relative overflow-visible w-[80%] self-end gold-gradient text-white font-bold rounded-lg h-9 hover:opacity-90 transition-all text-xs tracking-wide shadow-md"
         >
+          <SeasonalButtonSnow />
           Bet Now
         </Button>
       </div>

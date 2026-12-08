@@ -10,7 +10,10 @@ import {
 import { GAMES } from '@/lib/fortune-data'
 import { useNavigate } from 'react-router-dom'
 import { useTabManagement } from '@/context/TabManagementContext'
-import { SeasonalHeroBadge, SeasonalSnowCap } from '@/components/SeasonalDecor'
+import { SeasonalSnowCap } from '@/components/SeasonalDecor'
+
+// Home page hero image. Temporary replacement is in use; to go back to the original, set this to '/golden.png' (the file is still in /public).
+const HERO_IMAGE = '/hero-temp2.png'
 
 function WhatsAppIcon({ className }: { className?: string }) {
   return (
@@ -186,7 +189,7 @@ export function HomePage() {
 
         {/* Full Screen Desktop Background Image */}
         <div className="hidden lg:block absolute inset-0 z-0 pointer-events-none">
-          <img src="/golden.png" alt="Desktop Background" className="w-full h-full object-cover object-right-bottom" style={{ WebkitMaskImage: 'linear-gradient(to right, transparent 0%, black 20%, black 100%)', maskImage: 'linear-gradient(to right, transparent 0%, black 20%, black 100%)' }} />
+          <img src={HERO_IMAGE} alt="Desktop Background" className="w-full h-full object-cover object-right-bottom" style={{ WebkitMaskImage: 'linear-gradient(to right, transparent 0%, black 20%, black 100%)', maskImage: 'linear-gradient(to right, transparent 0%, black 20%, black 100%)' }} />
         </div>
 
         <div className="relative z-10 mx-auto max-w-[1600px] w-full px-4 lg:px-12 pt-12 pb-2 lg:pt-24 lg:pb-16 overflow-visible">
@@ -196,12 +199,11 @@ export function HomePage() {
             {/* Right Image (Mobile only now, positioned) */}
             <div className="absolute right-[-10%] sm:right-[-5%] top-1/2 -translate-y-[65%] w-[130%] sm:w-[80%] z-10 pointer-events-none mix-blend-screen flex justify-end max-w-[800px] lg:hidden">
               {/* Mobile Image */}
-              <img src="/golden.png" alt="Balls Mobile" className="block lg:hidden w-full h-auto object-contain scale-[1.1] origin-[70%_center]" style={{ WebkitMaskImage: 'radial-gradient(ellipse 50% 50% at 70% 50%, black 40%, transparent 100%)', maskImage: 'radial-gradient(ellipse 50% 50% at 70% 50%, black 40%, transparent 100%)' }} />
+              <img src={HERO_IMAGE} alt="Balls Mobile" className="block lg:hidden w-full h-auto object-contain scale-[1.1] origin-[70%_center]" style={{ WebkitMaskImage: 'radial-gradient(ellipse 50% 50% at 70% 50%, black 40%, transparent 100%)', maskImage: 'radial-gradient(ellipse 50% 50% at 70% 50%, black 40%, transparent 100%)' }} />
             </div>
 
             {/* Left Content */}
             <div className="w-[60%] sm:w-[50%] lg:w-[45%] flex flex-col z-20 relative pt-2 lg:pt-0">
-              <SeasonalHeroBadge />
               <h1 className="text-3xl min-[380px]:text-4xl sm:text-5xl lg:text-6xl xl:text-[4.5rem] font-black text-white leading-[1.05] tracking-tight">
                 YOUR <br className="lg:hidden" /> NEXT <br />
                 <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#fce293] via-[#d4af37] to-[#c79844] drop-shadow-[0_2px_10px_rgba(199,152,68,0.2)]">
@@ -236,26 +238,26 @@ export function HomePage() {
               {/* Desktop Features Box */}
               <div className="hidden lg:flex flex-row justify-between items-center mt-6 py-3 px-5 xl:py-4 xl:px-6 bg-[#0a0a0a] border border-white/5 rounded-xl w-full max-w-[500px] xl:max-w-[550px] shadow-2xl relative z-20">
                 <div className="flex flex-row items-center gap-2 xl:gap-3 flex-1 justify-center">
-                  <Zap className="text-[#ffc107] size-5 xl:size-6" strokeWidth={2.5} />
+                  <Zap className="text-[#ffc107] size-6 xl:size-7" strokeWidth={2.5} />
                   <div className="flex flex-col">
-                    <span className="text-[9px] xl:text-[10px] font-black text-white uppercase leading-[1.1] tracking-wide">Instant</span>
-                    <span className="text-[9px] xl:text-[10px] font-black text-white uppercase leading-[1.1] tracking-wide">Payouts</span>
+                    <span className="text-[11px] xl:text-[13px] font-semibold text-white uppercase leading-[1.1] tracking-wide">Instant</span>
+                    <span className="text-[11px] xl:text-[13px] font-semibold text-white uppercase leading-[1.1] tracking-wide">Payouts</span>
                   </div>
                 </div>
                 <div className="w-[1px] h-8 xl:h-10 bg-white/10" />
                 <div className="flex flex-row items-center gap-2 xl:gap-3 flex-1 justify-center">
-                  <ShieldCheck className="text-[#ffc107] size-5 xl:size-6" strokeWidth={2.5} />
+                  <ShieldCheck className="text-[#ffc107] size-6 xl:size-7" strokeWidth={2.5} />
                   <div className="flex flex-col">
-                    <span className="text-[9px] xl:text-[10px] font-black text-white uppercase leading-[1.1] tracking-wide">Secure</span>
-                    <span className="text-[9px] xl:text-[10px] font-black text-white uppercase leading-[1.1] tracking-wide">& Fair</span>
+                    <span className="text-[11px] xl:text-[13px] font-semibold text-white uppercase leading-[1.1] tracking-wide">Secure</span>
+                    <span className="text-[11px] xl:text-[13px] font-semibold text-white uppercase leading-[1.1] tracking-wide">& Fair</span>
                   </div>
                 </div>
                 <div className="w-[1px] h-8 xl:h-10 bg-white/10" />
                 <div className="flex flex-row items-center gap-2 xl:gap-3 flex-1 justify-center">
-                  <CalendarDays className="text-[#ffc107] size-5 xl:size-6" strokeWidth={2.5} />
+                  <CalendarDays className="text-[#ffc107] size-6 xl:size-7" strokeWidth={2.5} />
                   <div className="flex flex-col">
-                    <span className="text-[9px] xl:text-[10px] font-black text-white uppercase leading-[1.1] tracking-wide">Daily</span>
-                    <span className="text-[9px] xl:text-[10px] font-black text-white uppercase leading-[1.1] tracking-wide">Draws</span>
+                    <span className="text-[11px] xl:text-[13px] font-semibold text-white uppercase leading-[1.1] tracking-wide">Daily</span>
+                    <span className="text-[11px] xl:text-[13px] font-semibold text-white uppercase leading-[1.1] tracking-wide">Draws</span>
                   </div>
                 </div>
               </div>
