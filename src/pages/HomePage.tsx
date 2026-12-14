@@ -188,32 +188,34 @@ export function HomePage() {
           <img src={HERO_IMAGE} alt="Desktop Background" className="w-full h-full object-cover object-right-bottom" style={{ WebkitMaskImage: 'linear-gradient(to right, transparent 0%, black 20%, black 100%)', maskImage: 'linear-gradient(to right, transparent 0%, black 20%, black 100%)' }} />
         </div>
 
-        <div className="relative z-10 mx-auto max-w-[1600px] w-full px-4 lg:px-12 pt-12 pb-2 lg:pt-24 lg:pb-16 overflow-visible">
+        <div className="relative z-10 mx-auto max-w-[1600px] w-full px-4 lg:px-12 pt-7 pb-2 lg:pt-24 lg:pb-16 overflow-visible">
           {/* Top Section with Text and Image */}
-          <div className="relative flex flex-col lg:flex-row items-start min-h-[260px] lg:min-h-0">
+          <div className="relative flex flex-col lg:flex-row items-center lg:items-start">
 
-            {/* Right Image (Mobile only now, positioned) */}
-            <div className="absolute right-[-10%] sm:right-[-5%] top-1/2 -translate-y-[65%] w-[130%] sm:w-[80%] z-10 pointer-events-none mix-blend-screen flex justify-end max-w-[800px] lg:hidden">
-              {/* Mobile Image */}
-              <img src={HERO_IMAGE} alt="Balls Mobile" className="block lg:hidden w-full h-auto object-contain scale-[1.1] origin-[70%_center]" style={{ WebkitMaskImage: 'radial-gradient(ellipse 50% 50% at 70% 50%, black 40%, transparent 100%)', maskImage: 'radial-gradient(ellipse 50% 50% at 70% 50%, black 40%, transparent 100%)' }} />
+            {/* Phones & tablets: the ball cluster, cropped from the right side of the hero artwork, sits above the text */}
+            <div
+              className="relative w-full max-w-md aspect-[878/540] overflow-hidden pointer-events-none lg:hidden"
+              style={{ WebkitMaskImage: 'radial-gradient(ellipse 58% 60% at 52% 48%, black 62%, transparent 100%)', maskImage: 'radial-gradient(ellipse 58% 60% at 52% 48%, black 62%, transparent 100%)' }}
+            >
+              <img src={HERO_IMAGE} alt="Lottery balls" className="absolute max-w-none w-[191%] left-[-91%] top-[-50%]" />
             </div>
 
             {/* Left Content */}
-            <div className="w-[60%] sm:w-[50%] lg:w-[45%] flex flex-col z-20 relative pt-2 lg:pt-0">
-              <h1 className="text-3xl min-[380px]:text-4xl sm:text-5xl lg:text-6xl xl:text-[4.5rem] font-black text-white leading-[1.05] tracking-tight">
-                YOUR <br className="lg:hidden" /> NEXT <br />
+            <div className="w-full lg:w-[45%] flex flex-col z-20 relative text-center lg:text-left">
+              <h1 className="text-[clamp(1.6rem,8.4vw,3rem)] lg:text-6xl xl:text-[4.5rem] font-black text-white leading-[1.05] tracking-tight">
+                YOUR NEXT <br />
                 <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#fce293] via-[#d4af37] to-[#c79844] drop-shadow-[0_2px_10px_rgba(199,152,68,0.2)]">
                   FORTUNE
-                </span><br className="lg:hidden" />
+                </span><span className="lg:hidden"> </span>
                 <span className="lg:ml-2">AWAITS!</span>
               </h1>
 
-              <div className="mt-4 lg:mt-4 flex flex-col gap-1 lg:gap-2">
+              <div className="mt-2 lg:mt-4 flex flex-col gap-1 lg:gap-2">
                 <p className="text-base min-[380px]:text-lg sm:text-2xl lg:text-2xl xl:text-3xl font-extrabold text-[#00ff00] leading-tight drop-shadow-[0_0_8px_rgba(0,255,0,0.3)]">
-                  Play. Win.<br className="lg:hidden" />
+                  Play. Win.
                   {" "}Repeat
                 </p>
-                <p className="text-xs lg:text-sm xl:text-base text-white/80 leading-snug mt-1 max-w-[200px] lg:max-w-md drop-shadow-[0_2px_2px_rgba(0,0,0,1)]">
+                <p className="text-xs lg:text-sm xl:text-base text-white/80 leading-snug mt-1 max-w-xs mx-auto lg:mx-0 lg:max-w-md drop-shadow-[0_2px_2px_rgba(0,0,0,1)]">
                   Cashpot, Money Time, LaChica BIGPOT,<br /> Pick 2 Double, Pick 3 & Pick 4.<br />
                   Winners happen daily!
                 </p>
