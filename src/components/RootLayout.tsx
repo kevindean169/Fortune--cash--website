@@ -1,4 +1,4 @@
-import { Outlet } from 'react-router-dom'
+import { Outlet, useLocation } from 'react-router-dom'
 import { Navigation } from '@/components/Navigation'
 import { Footer } from '@/components/Footer'
 import { ScrollToTop } from '@/components/ScrollToTop'
@@ -7,16 +7,19 @@ import { WinnersTicker } from '@/components/WinnersTicker'
 import { SeasonalSnowfall, SeasonalGroundSnow, SeasonalSantaBuried } from '@/components/SeasonalDecor'
 
 export function RootLayout() {
+  // login/register have no mobile bottom nav, so they need no space reserved for it
+  const noBottomNav = ['/login', '/register'].includes(useLocation().pathname)
+
   return (
-    <div className="min-h-svh flex flex-col bg-background pb-16 md:pb-0">
+    <div className={`min-h-svh flex flex-col bg-background md:pb-0 ${noBottomNav ? '' : 'pb-16'}`}>
       <SeasonalSnowfall />
-      <SeasonalSantaBuried />
-      <SeasonalGroundSnow />
+      <SeasonalSantaBuried noBottomNav={noBottomNav} />
+      <SeasonalGroundSnow noBottomNav={noBottomNav} />
       <ScrollToTop />
       <WinnersTicker />
       <Navigation />
       
-      <main className="flex-1">
+      <main className={`flex-1 ${noBottomNav ? 'max-md:flex max-md:flex-col max-md:*:flex-1' : ''}`}>
         <Outlet />
       </main>
       

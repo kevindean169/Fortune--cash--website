@@ -1,3 +1,4 @@
+import { SeasonalLogoAccent } from '@/components/SeasonalDecor'
 import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -54,40 +55,43 @@ export function RegisterPage() {
     }
   }
 
-  const inputClass = "w-full bg-background border border-primary/30 rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:border-primary focus:shadow-[0_0_10px_oklch(0.83_0.17_84/0.2)] transition-all placeholder:text-muted-foreground/50"
+  const inputClass = "w-full bg-background border border-primary/30 rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:border-primary focus:shadow-[0_0_10px_oklch(0.83_0.17_84/0.2)] transition-all placeholder:text-muted-foreground/50 max-md:py-2 max-md:[@media(max-height:700px)]:py-1.5"
 
   return (
-    <div className="flex items-center justify-center relative overflow-hidden py-16 px-4">
+    <div className="flex items-center justify-center relative overflow-hidden py-16 px-4 max-md:pt-7 max-md:pb-4 max-md:[@media(max-height:700px)]:py-2">
       <div className="absolute inset-0 pointer-events-none">
         <div className="absolute top-1/4 right-1/4 w-64 h-64 bg-primary/10 rounded-full blur-3xl" />
         <div className="absolute bottom-1/4 left-1/4 w-48 h-48 bg-emerald-500/8 rounded-full blur-3xl" />
       </div>
 
       <div className="relative w-full max-w-md">
-        <div className="text-center mb-2">
+        <div className="text-center mb-2 max-md:mb-1 max-md:[@media(max-height:700px)]:hidden">
           <button onClick={() => navigate('home')} className="inline-flex items-center justify-center mb-1">
-            <img src="/favicon.png" alt="Fortune Logo" className="w-16 h-16 object-contain rounded-xl shadow-[0_0_15px_rgba(224,172,44,0.25)]" />
+            <span className="relative inline-flex">
+              <SeasonalLogoAccent fit />
+              <img src="/favicon.png" alt="Fortune Logo" className="w-16 h-16 max-md:w-12 max-md:h-12 object-contain rounded-xl shadow-[0_0_15px_rgba(224,172,44,0.25)]" />
+            </span>
           </button>
         </div>
 
-        <Card className="bg-fortune-card border-2 border-primary/40 border-b-[8px] border-b-primary/90 border-r-[4px] border-r-primary/70 rounded-3xl shadow-[inset_2px_2px_5px_rgba(255,255,255,0.05),0_10px_25px_rgba(0,0,0,0.5)] relative overflow-hidden">
-          <CardContent className="p-8">
-            <div className="text-center mb-8">
-              <h1 className="text-2xl font-extrabold mb-1">
+        <Card className="bg-fortune-card border-2 border-primary/40 border-b-[8px] border-b-primary/90 border-r-[4px] border-r-primary/70 rounded-3xl shadow-[inset_2px_2px_5px_rgba(255,255,255,0.05),0_10px_25px_rgba(0,0,0,0.5)] relative overflow-hidden max-md:py-1">
+          <CardContent className="p-8 max-md:p-4">
+            <div className="text-center mb-8 max-md:mb-3">
+              <h1 className="text-2xl font-extrabold mb-1 max-md:text-xl">
                 Create <span className="gold-text"> Account</span>
               </h1>
-              <p className="text-muted-foreground text-sm">
+              <p className={`text-muted-foreground text-sm max-md:[@media(max-height:700px)]:hidden ${error ? 'max-md:hidden' : ''}`}>
                 Join Fortune Lottery and start placing your bets
               </p>
             </div>
 
             {error && (
-              <div className="bg-red-500/10 border border-red-500/30 text-red-400 rounded-xl p-3 text-xs mb-4 text-center">
+              <div className="bg-red-500/10 border border-red-500/30 text-red-400 rounded-xl p-3 text-xs mb-4 max-md:p-2 max-md:mb-2 text-center">
                 {error}
               </div>
             )}
 
-            <form onSubmit={handleRegister} className="space-y-4">
+            <form onSubmit={handleRegister} className="space-y-4 max-md:space-y-2">
               <div>
                 <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest block mb-1">Username</label>
                 <div className="relative">
@@ -159,7 +163,7 @@ export function RegisterPage() {
               </div>
 
               {/* Checkboxes */}
-              <div className="space-y-3 mt-4 text-left">
+              <div className="space-y-3 mt-4 max-md:space-y-1.5 max-md:mt-2 text-left">
                 <div className="flex items-start gap-3">
                   <input
                     type="checkbox"
@@ -169,7 +173,7 @@ export function RegisterPage() {
                     onChange={(e) => setAgeConfirmed(e.target.checked)}
                     className="mt-0.5 rounded border-primary/30 accent-primary text-primary bg-background size-4 cursor-pointer focus:ring-0 focus:outline-none"
                   />
-                  <label htmlFor="register-age" className="text-sm text-muted-foreground cursor-pointer select-none leading-normal">
+                  <label htmlFor="register-age" className="text-sm max-md:text-xs text-muted-foreground cursor-pointer select-none leading-normal">
                     I confirm that I am 18 years of age or older.
                   </label>
                 </div>
@@ -182,7 +186,7 @@ export function RegisterPage() {
                     onChange={(e) => setTermsAccepted(e.target.checked)}
                     className="mt-0.5 rounded border-primary/30 accent-primary text-primary bg-background size-4 cursor-pointer focus:ring-0 focus:outline-none"
                   />
-                  <label htmlFor="register-terms" className="text-sm text-muted-foreground cursor-pointer select-none leading-normal">
+                  <label htmlFor="register-terms" className="text-sm max-md:text-xs text-muted-foreground cursor-pointer select-none leading-normal">
                     I have read and agree to the <span className="text-primary hover:underline cursor-pointer" onClick={() => navigate('terms')}>Terms & Conditions</span> and <span className="text-primary hover:underline cursor-pointer">Privacy Policy</span>.
                   </label>
                 </div>
@@ -191,7 +195,7 @@ export function RegisterPage() {
               <Button
                 type="submit"
                 disabled={submitting}
-                className="w-full py-6 mt-2 text-sm font-bold uppercase tracking-widest gold-gradient text-fortune-navy gold-glow hover:opacity-90 disabled:opacity-50"
+                className="w-full py-6 mt-2 max-md:py-5 max-md:mt-1 text-sm font-bold uppercase tracking-widest gold-gradient text-fortune-navy gold-glow hover:opacity-90 disabled:opacity-50"
               >
                 {submitting ? (
                   <div className="size-5 rounded-full border-2 border-t-fortune-navy border-fortune-navy/20 animate-spin" />
@@ -201,7 +205,7 @@ export function RegisterPage() {
               </Button>
             </form>
 
-            <div className="text-center mt-6 pt-6 border-t border-border/50 text-xs">
+            <div className="text-center mt-6 pt-6 max-md:mt-3 max-md:pt-3 border-t border-border/50 text-xs">
               <span className="text-muted-foreground">Already have an account? </span>
               <button
                 onClick={() => navigate('login')}

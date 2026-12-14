@@ -3,7 +3,7 @@ import { ShieldCheck, Phone, HelpCircle, FileText, Lock } from 'lucide-react'
 import type { PageId } from '@/lib/fortune-data'
 
 import { Link } from 'react-router-dom'
-import { SeasonalFooterBadge } from '@/components/SeasonalDecor'
+import { SeasonalFooterBadge, SeasonalLogoAccent } from '@/components/SeasonalDecor'
 
 export function Footer() {
   return (
@@ -14,7 +14,10 @@ export function Footer() {
           {/* Brand */}
           <div className="md:col-span-1">
             <Link to="/" className="flex items-center mb-4">
-              <img src="/favicon.png" alt="Fortune Logo" className="w-20 h-20 object-contain rounded-xl shadow-[0_0_15px_rgba(224,172,44,0.25)]" />
+              <span className="relative inline-flex">
+                <SeasonalLogoAccent fit />
+                <img src="/favicon.png" alt="Fortune Logo" className="w-20 h-20 object-contain rounded-xl shadow-[0_0_15px_rgba(224,172,44,0.25)]" />
+              </span>
             </Link>
             <p className="text-sm text-muted-foreground leading-relaxed">
               Jamaica's trusted online lottery platform. Licensed, secure, and committed to responsible gaming.

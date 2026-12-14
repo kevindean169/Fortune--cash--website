@@ -297,7 +297,10 @@ export function Navigation() {
               <SheetContent side="right" className="w-72 bg-fortune-card border-border p-0" showCloseButton={false}>
                 <div className="flex flex-col h-full">
                   <div className="flex items-center justify-between p-4 border-b border-border">
-                    <img src="/favicon.png" alt="Fortune Logo" className="h-10 w-auto object-contain drop-shadow-[0_0_10px_rgba(224,172,44,0.3)]" style={{ mixBlendMode: 'screen' }} />
+                    <span className="relative inline-flex">
+                      <SeasonalLogoAccent fit />
+                      <img src="/favicon.png" alt="Fortune Logo" className="h-10 w-auto object-contain drop-shadow-[0_0_10px_rgba(224,172,44,0.3)]" style={{ mixBlendMode: 'screen' }} />
+                    </span>
                     <Button variant="ghost" size="icon" onClick={() => setMobileOpen(false)}>
                       <X className="size-4" />
                     </Button>

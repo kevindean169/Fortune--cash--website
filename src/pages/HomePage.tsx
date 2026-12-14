@@ -10,7 +10,7 @@ import {
 import { GAMES } from '@/lib/fortune-data'
 import { useNavigate } from 'react-router-dom'
 import { useTabManagement } from '@/context/TabManagementContext'
-import { SeasonalSnowCap } from '@/components/SeasonalDecor'
+import { SeasonalSnowCap, SeasonalLogoAccent } from '@/components/SeasonalDecor'
 
 // Home page hero image. Temporary replacement is in use; to go back to the original, set this to '/golden.png' (the file is still in /public).
 const HERO_IMAGE = '/hero-temp2.png'
@@ -680,7 +680,10 @@ export function HomePage() {
                     <div className="relative z-10 px-5 pt-16 pb-6 flex flex-col flex-1">
                       {/* Logo */}
                       <div className="text-center mb-4">
-                        <img src="/favicon.png" alt="Fortune Logo" className="w-12 h-12 object-contain mx-auto rounded-xl shadow-[0_0_10px_rgba(224,172,44,0.2)]" />
+                        <span className="relative inline-flex">
+                          <SeasonalLogoAccent fit />
+                          <img src="/favicon.png" alt="Fortune Logo" className="w-12 h-12 object-contain mx-auto rounded-xl shadow-[0_0_10px_rgba(224,172,44,0.2)]" />
+                        </span>
                       </div>
 
                       {/* Welcome Text */}
