@@ -199,7 +199,7 @@ export function MyWinningsPage() {
       </div>
 
       {/* Filter Bar */}
-      <div className="flex flex-col lg:flex-row gap-3 sm:gap-4 items-stretch lg:items-center justify-between mb-6 bg-fortune-card border border-border/60 p-3.5 sm:p-4 rounded-xl">
+      <div className="flex flex-col lg:flex-row gap-2 sm:gap-4 items-stretch lg:items-center justify-between mb-4 sm:mb-6 bg-fortune-card border border-border/60 p-2 sm:p-4 rounded-xl">
         <div className="relative flex-1 lg:max-w-md">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground size-4" />
           <input
@@ -207,31 +207,31 @@ export function MyWinningsPage() {
             placeholder="Search by Order ID or Name..."
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            className="w-full bg-background border border-border rounded-xl pl-9 pr-4 py-2.5 text-xs text-foreground focus:outline-none focus:border-primary"
+            className="w-full bg-background border border-border rounded-xl pl-9 pr-4 py-2 sm:py-2.5 text-xs text-foreground focus:outline-none focus:border-primary"
           />
         </div>
 
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3">
+        <div className="flex items-stretch sm:items-center gap-2 sm:gap-3">
           {/* Quick Filters */}
-          <div className="flex bg-background border border-border rounded-xl p-1">
+          <div className="flex shrink-0 bg-background border border-border rounded-xl p-1">
             <button
               onClick={() => {
                 setTimeFilter('all')
                 setSelectedDate('')
               }}
-              className={`flex-1 sm:flex-initial px-3 sm:px-4 py-2 text-xs font-bold rounded-lg uppercase tracking-wider whitespace-nowrap transition-all cursor-pointer ${timeFilter === 'all'
+              className={`px-3 sm:px-4 py-1.5 sm:py-2 text-xs font-bold rounded-lg uppercase tracking-wider whitespace-nowrap transition-all cursor-pointer ${timeFilter === 'all'
                 ? 'bg-primary text-primary-foreground shadow-md'
                 : 'text-muted-foreground hover:text-foreground'
                 }`}
             >
-              All Records
+              All<span className="hidden sm:inline">&nbsp;Records</span>
             </button>
             <button
               onClick={() => {
                 setTimeFilter('today')
                 setSelectedDate('')
               }}
-              className={`flex-1 sm:flex-initial px-3 sm:px-4 py-2 text-xs font-bold rounded-lg uppercase tracking-wider whitespace-nowrap transition-all cursor-pointer ${timeFilter === 'today'
+              className={`px-3 sm:px-4 py-1.5 sm:py-2 text-xs font-bold rounded-lg uppercase tracking-wider whitespace-nowrap transition-all cursor-pointer ${timeFilter === 'today'
                 ? 'bg-primary text-primary-foreground shadow-md'
                 : 'text-muted-foreground hover:text-foreground'
                 }`}
@@ -241,7 +241,7 @@ export function MyWinningsPage() {
           </div>
 
           {/* Specific Date Picker */}
-          <div className="relative flex items-center bg-background border border-border rounded-xl px-3 py-2 sm:py-1">
+          <div className="relative flex flex-1 sm:flex-initial min-w-0 items-center bg-background border border-border rounded-xl px-2.5 sm:px-3 py-1">
             <Calendar className="text-muted-foreground size-4 mr-2 shrink-0" />
             <input
               type="date"
@@ -254,7 +254,7 @@ export function MyWinningsPage() {
                   setTimeFilter('all')
                 }
               }}
-              className="w-full sm:w-auto bg-transparent border-0 text-xs text-foreground focus:outline-none cursor-pointer [color-scheme:dark]"
+              className="w-full min-w-0 sm:w-auto bg-transparent border-0 text-xs text-foreground focus:outline-none cursor-pointer [color-scheme:dark]"
             />
           </div>
         </div>
@@ -339,12 +339,15 @@ export function MyWinningsPage() {
               </Table>
             </div>
 
-            <div className="md:hidden flex flex-col divide-y divide-border/20">
+            <div className="md:hidden flex flex-col gap-4 px-3">
               {winnings.map((winning, index) => (
-                <div key={`${winning.order_no}-${winning.card_id || index}-${winning.draw_date || ''}-${winning.draw_time || ''}`} className="p-4 space-y-3 hover:bg-muted/5 active:bg-muted/10 transition-colors cursor-pointer" onClick={() => setSelectedWinning(winning)}>
+                <div key={`${winning.order_no}-${winning.card_id || index}-${winning.draw_date || ''}-${winning.draw_time || ''}`} className="p-4 space-y-3 rounded-xl border border-primary/30 border-l-[3px] border-l-green-500 bg-white/[0.03] hover:bg-muted/5 active:bg-muted/10 transition-colors cursor-pointer" onClick={() => setSelectedWinning(winning)}>
                   <div className="flex justify-between items-start gap-2">
                     <div>
-                      <span className="font-bold text-sm text-primary">#{winning.order_no}</span>
+                      <span className="mr-2 inline-flex min-w-6 items-center justify-center rounded-md bg-white/10 px-1.5 py-0.5 align-middle text-[11px] font-bold text-zinc-200">{(page - 1) * ITEMS_PER_PAGE + index + 1}</span>
+                      <span className="inline-flex items-center gap-1.5 align-middle font-bold text-sm text-primary">
+                        <Trophy className="size-3.5" />#{winning.order_no}
+                      </span>
                       <div className="font-bold text-zinc-100 mt-1">{winning.lottery_name}</div>
                       <div className="text-[10px] text-zinc-400">Lucky Pick: #{winning.bet_no}</div>
                     </div>
@@ -364,9 +367,14 @@ export function MyWinningsPage() {
                       <Clock className="size-3 text-zinc-500" /> {winning.draw_time}
                     </div>
                   </div>
-                  <div className="flex justify-between items-center text-xs text-zinc-500 pt-1">
-                    <span>Bet: {formatUsd(winning.total_bet)}</span>
-                    <span>Win Date: {winning.created_at}</span>
+                  <div className="flex justify-between items-center gap-2 text-xs text-zinc-500">
+                    <div>
+                      <div>Bet: {formatUsd(winning.total_bet)}</div>
+                      <div>Win Date: {winning.created_at}</div>
+                    </div>
+                    <button type="button" aria-label="View details" className="size-8 shrink-0 flex items-center justify-center rounded-full border border-primary/40 bg-primary/10 text-primary cursor-pointer">
+                      <Eye className="size-4" />
+                    </button>
                   </div>
                 </div>
               ))}

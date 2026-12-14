@@ -2,11 +2,7 @@ import { useState, useEffect } from 'react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
-import {
-  ArrowRight, Trophy, Zap,
-  Star, TrendingUp, Play,
-  User, Lock, EyeOff, ShieldCheck, CalendarDays
-} from 'lucide-react'
+import { Trophy, Zap, Star, TrendingUp, Play, User, Lock, EyeOff, ShieldCheck, CalendarDays, LayoutGrid } from 'lucide-react'
 import { GAMES } from '@/lib/fortune-data'
 import { useNavigate } from 'react-router-dom'
 import { useTabManagement } from '@/context/TabManagementContext'
@@ -226,7 +222,7 @@ export function HomePage() {
               {/* Desktop Buttons */}
               <div className="hidden lg:flex flex-row gap-4 w-full mt-6 xl:mt-8 max-w-[400px]">
                 <Button onClick={() => navigate('lotteries')} className="flex-1 text-black font-extrabold text-base h-12 xl:h-14 rounded-lg bg-gradient-to-b from-[#fce293] to-[#c79844] hover:brightness-110 shadow-[0_4px_15px_rgba(199,152,68,0.3)] border-none">
-                  PLAY NOW <ArrowRight className="size-5 ml-1" />
+                  <Play className="size-5 mr-1 fill-current" /> PLAY NOW
                 </Button>
                 {isTabEnabled('results') && (
                   <Button variant="outline" onClick={() => navigate('results')} className="flex-1 text-[#d4af37] font-bold text-base h-12 xl:h-14 rounded-lg border-[1.5px] border-[#c79844] bg-[#050505] hover:bg-[#1a1a1a]">
@@ -267,7 +263,7 @@ export function HomePage() {
           {/* Mobile Buttons */}
           <div className="flex lg:hidden flex-row gap-3 w-full mt-4 z-20 relative max-w-2xl mx-auto">
             <Button onClick={() => navigate('lotteries')} className="flex-1 text-black font-extrabold text-sm h-12 rounded-lg bg-gradient-to-b from-[#fce293] to-[#c79844] hover:brightness-110 shadow-[0_4px_15px_rgba(199,152,68,0.3)] border-none">
-              PLAY NOW <ArrowRight className="size-4 ml-1" />
+              <Play className="size-4 mr-1 fill-current" /> PLAY NOW
             </Button>
             {isTabEnabled('results') && (
               <Button variant="outline" onClick={() => navigate('results')} className="flex-1 text-[#d4af37] font-bold text-sm h-12 rounded-lg border-[1.5px] border-[#c79844] bg-[#050505] hover:bg-[#1a1a1a]">
@@ -314,7 +310,7 @@ export function HomePage() {
               <p className="text-muted-foreground text-xs sm:text-sm mt-0.5 sm:mt-1">Pick your game and play today</p>
             </div>
             <Button variant="ghost" onClick={() => navigate('lotteries')} className="text-primary gap-1 text-xs sm:text-sm">
-              All Lotteries <ArrowRight className="size-4" />
+              <LayoutGrid className="size-4" /> All Lotteries
             </Button>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
@@ -467,7 +463,7 @@ export function HomePage() {
               </div>
               <div className="mt-8 text-center">
                 <Button onClick={() => navigate('lotteries')} className="gold-gradient text-fortune-navy font-bold text-sm px-8 gold-glow">
-                  Start Playing Now <ArrowRight className="size-4 ml-1" />
+                  <Play className="size-4 mr-1 fill-current" /> Start Playing Now
                 </Button>
               </div>
             </div>
@@ -485,7 +481,7 @@ export function HomePage() {
                 <p className="text-muted-foreground mt-1">Most recent winning numbers</p>
               </div>
               <Button variant="ghost" onClick={() => navigate('results')} className="text-primary gap-1">
-                All Results <ArrowRight className="size-4" />
+                <Trophy className="size-4" /> All Results
               </Button>
             </div>
             <div className="space-y-3">
@@ -890,7 +886,7 @@ export function HomePage() {
                 onClick={() => navigate('lotteries')}
                 className="gold-gradient text-fortune-navy font-bold px-8 h-12 gold-glow"
               >
-                Start Playing <ArrowRight className="size-4 ml-1" />
+                <Play className="size-4 mr-1 fill-current" /> Start Playing
               </Button>
               <Button
                 size="lg"

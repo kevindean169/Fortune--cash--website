@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Separator } from '@/components/ui/separator'
 import { Slider } from '@/components/ui/slider'
-import { ArrowRight, Zap, RotateCcw, Clock, Trophy, Info, X, CheckCircle } from 'lucide-react'
+import { Zap, RotateCcw, Clock, Trophy, Info, X, CheckCircle } from 'lucide-react'
 import { GAMES } from '@/lib/fortune-data'
 import type { PageId } from '@/lib/fortune-data'
 import { formatUsd } from '@/lib/currency'
@@ -375,7 +375,7 @@ export function PickGamePage({ gameId, navigate }: PickGamePageProps) {
                       ? `Buy ${quantity > 1 ? `${quantity} Tickets` : 'Ticket'} · ${formatUsd(totalCost)}`
                       : `Pick ${selections.filter(s => s === null).length} More Number(s)`
                     }
-                    {isComplete && <ArrowRight className="size-4 ml-1" />}
+                    {isComplete && <CheckCircle className="size-4 ml-1" />}
                   </Button>
                 )}
 

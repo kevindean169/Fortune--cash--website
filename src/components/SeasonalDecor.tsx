@@ -203,7 +203,7 @@ export function SeasonalGroundSnow({ noBottomNav = false }: { noBottomNav?: bool
   return (
     <div
       aria-hidden="true"
-      className={`pointer-events-none fixed inset-x-0 ${noBottomNav ? 'bottom-0' : 'bottom-[62px]'} md:bottom-0 z-[41] block h-[34px] md:h-[32px] lg:h-[38px] overflow-hidden select-none`}
+      className={`pointer-events-none fixed inset-x-0 ${noBottomNav ? 'bottom-0' : 'bottom-[71px]'} md:bottom-[-10px] lg:bottom-[-13px] z-[41] block h-[34px] md:h-[32px] lg:h-[38px] overflow-hidden select-none`}
     >
       <svg viewBox="0 0 1920 160" preserveAspectRatio="xMidYMax slice" className="block w-full h-full">
         <defs>
@@ -396,7 +396,7 @@ export function SeasonalSantaBuried({ noBottomNav = false }: { noBottomNav?: boo
   return (
     <div
       aria-hidden="true"
-      className={`pointer-events-none fixed ${noBottomNav ? 'bottom-[-17px] max-md:!scale-[0.4] max-md:[@media(max-height:700px)]:hidden' : 'bottom-[45px]'} md:bottom-[-33px] lg:bottom-[-26px] right-[3%] md:right-[6%] z-[40] block origin-bottom-right scale-[0.53] md:scale-[0.88] h-[250px] w-[259px] select-none`}
+      className={`pointer-events-none fixed ${noBottomNav ? 'bottom-[-17px] max-md:[@media(max-height:700px)]:hidden' : 'bottom-[54px]'} md:bottom-[-43px] lg:bottom-[-39px] right-[3%] md:right-[6%] z-[40] block origin-bottom-right scale-[0.4] md:scale-[0.88] h-[250px] w-[259px] select-none`}
     >
       {SCENE_FLAKES.map((fl, i) => (
         <span

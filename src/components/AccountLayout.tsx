@@ -13,16 +13,16 @@ export function AccountLayout() {
   const { isTabEnabled } = useTabManagement()
 
   const navItems = [
-    { path: '/dashboard', label: 'Dashboard Overview', icon: LayoutDashboard },
-    { path: '/profile', label: 'Personal Details', icon: UserIcon },
-    { path: '/wallet', label: 'My Wallet', icon: Wallet },
-    { path: '/transactions', label: 'My Transactions', icon: FileText, hide: !isTabEnabled('transaction') },
     { path: '/tickets', label: 'My Tickets', icon: Ticket, hide: !isTabEnabled('purchased') },
     { path: '/winnings', label: 'My Winnings', icon: Trophy, hide: !isTabEnabled('winnings') },
+    { path: '/wallet', label: 'My Wallet', icon: Wallet },
+    { path: '/transactions', label: 'My Transactions', icon: FileText, hide: !isTabEnabled('transaction') },
+    { path: '/dashboard', label: 'Dashboard Overview', icon: LayoutDashboard },
+    { path: '/profile', label: 'Personal Details', icon: UserIcon },
   ].filter(item => !item.hide)
 
   return (
-    <div className="py-4 md:py-10">
+    <div className="pt-8 pb-4 md:py-10">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
 
         {/* Page Title — hidden on mobile */}
@@ -38,7 +38,7 @@ export function AccountLayout() {
         <div className="grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-6 lg:gap-8">
           
           {/* Mobile Account Quick Menu — shown only on < md */}
-          <div className="flex md:hidden items-center gap-2 overflow-x-auto scrollbar-hide pb-1 min-w-0 w-full">
+          <div className="grid md:hidden grid-cols-3 min-w-0 w-full">
             {navItems.map((item) => {
               const Icon = item.icon
               return (
@@ -46,14 +46,14 @@ export function AccountLayout() {
                   key={`mobile-${item.path}`}
                   to={item.path}
                   className={({ isActive }) =>
-                    `inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap border transition-all shrink-0 ${
+                    `flex flex-col items-center gap-1 px-1 py-2.5 text-[11px] leading-tight font-bold text-center border-b-[3px] transition-colors ${
                       isActive
-                        ? 'bg-primary/15 text-primary border-primary/40'
-                        : 'bg-fortune-card text-muted-foreground border-border/60 hover:text-foreground'
+                        ? 'text-primary border-primary bg-gradient-to-t from-primary/20 to-transparent'
+                        : 'text-muted-foreground border-border/40 hover:text-foreground'
                     }`
                   }
                 >
-                  <Icon className="size-3.5 shrink-0" />
+                  <Icon className="size-4 shrink-0" />
                   {item.label}
                 </NavLink>
               )

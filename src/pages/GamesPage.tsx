@@ -1,7 +1,7 @@
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { ArrowRight, Clock, Zap } from 'lucide-react'
+import { Clock, Zap, Play } from 'lucide-react'
 import { GAMES } from '@/lib/fortune-data'
 import type { PageId } from '@/lib/fortune-data'
 
@@ -191,7 +191,7 @@ export function GamesPage({ navigate }: GamesPageProps) {
                       className="w-full gold-gradient text-fortune-navy font-bold group-hover:opacity-90"
                       onClick={e => { e.stopPropagation(); navigate(game.id) }}
                     >
-                      Play {game.name} <ArrowRight className="size-4 ml-1" />
+                      <Play className="size-4 mr-1 fill-current" /> Play {game.name}
                     </Button>
                   </div>
                 </CardContent>

@@ -4,7 +4,7 @@ import { Footer } from '@/components/Footer'
 import { ScrollToTop } from '@/components/ScrollToTop'
 import { MobileBottomNav } from '@/components/MobileBottomNav'
 import { WinnersTicker } from '@/components/WinnersTicker'
-import { SeasonalSnowfall, SeasonalGroundSnow, SeasonalSantaBuried } from '@/components/SeasonalDecor'
+import { SeasonalSnowfall, SeasonalLights,SeasonalGroundSnow, SeasonalSantaBuried } from '@/components/SeasonalDecor'
 
 export function RootLayout() {
   // login/register have no mobile bottom nav, so they need no space reserved for it
@@ -18,7 +18,11 @@ export function RootLayout() {
       <ScrollToTop />
       <WinnersTicker />
       <Navigation />
-      
+      {/* Outside the sticky header so the lights scroll away with the page */}
+      <div className="relative z-10 h-0">
+        <SeasonalLights />
+      </div>
+
       <main className={`flex-1 ${noBottomNav ? 'max-md:flex max-md:flex-col max-md:*:flex-1' : ''}`}>
         <Outlet />
       </main>

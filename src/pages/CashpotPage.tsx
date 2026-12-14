@@ -726,7 +726,7 @@ export function CashpotPage() {
                   }}
                   className="w-full text-xs text-zinc-400 hover:text-white cursor-pointer"
                 >
-                  View My Tickets →
+                  <Ticket className="size-3.5 mr-1" /> View My Tickets
                 </Button>
               </div>
             </CardContent>

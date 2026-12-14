@@ -71,42 +71,37 @@ export function ProfilePage() {
   const displayData = profileData || authUser
 
   return (
-    <Card className="bg-fortune-card border border-border/60 animate-in fade-in slide-in-from-bottom-2">
-      <CardContent className="p-6 sm:p-8">
-        <h3 className="font-bold text-xl text-foreground border-b border-border pb-4 mb-6 flex items-center gap-2">
+    <Card className="bg-fortune-card border border-border/60 animate-in fade-in slide-in-from-bottom-2 max-sm:py-0">
+      <CardContent className="p-3 sm:p-8">
+        <h3 className="font-bold text-xl text-foreground border-b border-border pb-2 mb-3 sm:pb-4 sm:mb-6 flex items-center gap-2">
           <User className="size-5 text-primary" />
           Personal Details
         </h3>
-        <div className="space-y-6">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-            <div className="p-4 bg-background/30 border border-neutral-900 rounded-2xl">
+        <div className="grid grid-cols-2 gap-2 sm:gap-6">
+            <div className="col-span-2 sm:col-span-1 px-3 py-2 sm:p-4 bg-background/30 border border-neutral-900 rounded-2xl">
               <label className="text-[10px] text-muted-foreground uppercase tracking-wider font-bold block mb-1">User ID</label>
               <span className="text-base font-extrabold text-foreground tracking-wide font-mono block break-all">
                 {displayData?.customerId || displayData?.id || '—'}
               </span>
             </div>
-            <div className="p-4 bg-background/30 border border-neutral-900 rounded-2xl">
+            <div className="col-span-2 sm:col-span-1 px-3 py-2 sm:p-4 bg-background/30 border border-neutral-900 rounded-2xl">
               <label className="text-[10px] text-muted-foreground uppercase tracking-wider font-bold block mb-1">Username</label>
               <span className="text-base font-extrabold text-foreground tracking-wide block">
                 {displayData?.username || '—'}
               </span>
             </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-            <div className="p-4 bg-background/30 border border-neutral-900 rounded-2xl">
+            <div className="px-3 py-2 sm:p-4 bg-background/30 border border-neutral-900 rounded-2xl">
               <label className="text-[10px] text-muted-foreground uppercase tracking-wider font-bold block mb-1">Role</label>
               <span className="text-base font-extrabold text-primary uppercase tracking-wider block">
                 {displayData?.role || '—'}
               </span>
             </div>
-            <div className="p-4 bg-background/30 border border-neutral-900 rounded-2xl">
+            <div className="px-3 py-2 sm:p-4 bg-background/30 border border-neutral-900 rounded-2xl">
               <label className="text-[10px] text-muted-foreground uppercase tracking-wider font-bold block mb-1">Status</label>
               <span className={`text-base font-extrabold block uppercase tracking-wider ${displayData?.status === 'active' ? 'text-green-400' : 'text-yellow-400'}`}>
                 {displayData?.status || '—'}
               </span>
             </div>
-          </div>
         </div>
       </CardContent>
     </Card>

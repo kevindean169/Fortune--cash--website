@@ -196,7 +196,7 @@ export function WalletPage() {
                         {TX_ICONS[tx.type] || <Plus className="size-4 text-muted-foreground" />}
                       </div>
                       <div className="min-w-0">
-                        <p className="text-sm font-medium capitalize truncate">{tx.type} Request</p>
+                        <p className={`text-sm font-medium capitalize truncate ${tx.type === 'bet' ? 'text-primary' : tx.type === 'win' ? 'text-green-400' : ''}`}>{tx.type} Request</p>
                         <p className="text-xs text-muted-foreground truncate">
                           {new Date(tx.created_at).toLocaleDateString()} · {tx.id.substring(0, 8)}...
                         </p>

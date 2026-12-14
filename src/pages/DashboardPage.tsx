@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { useNavigate } from 'react-router-dom'
-import { CreditCard, Trophy, ArrowDownLeft, Zap, Gift, Clock, Coins } from 'lucide-react'
+import { CreditCard, Trophy, ArrowDownLeft, Zap, Gift, Clock, Coins, Ticket } from 'lucide-react'
 import { useAuth } from '@/context/AuthContext'
 import { fetchCustomerDashboard } from '@/lib/fortuneApi'
 import { formatUsd } from '@/lib/currency'
@@ -57,7 +57,7 @@ export function DashboardPage() {
           onClick={() => navigate('/lotteries')}
           className="gold-gradient text-fortune-navy font-bold hover:opacity-90 gold-glow shrink-0"
         >
-          Create New Bet Slip →
+          <Ticket className="size-4 mr-1" /> Create New Bet Slip
         </Button>
       </div>
 

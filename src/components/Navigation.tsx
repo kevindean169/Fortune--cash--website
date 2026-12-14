@@ -10,7 +10,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '@/context/AuthContext'
 import { useTabManagement } from '@/context/TabManagementContext'
 import { formatUsd } from '@/lib/currency'
-import { SeasonalLogoAccent, SeasonalLights } from '@/components/SeasonalDecor'
+import { SeasonalLogoAccent } from '@/components/SeasonalDecor'
 
 const mainNav = [
   { id: 'lotteries', label: 'Lotteries', icon: <Ticket className="size-4" /> },
@@ -125,12 +125,14 @@ export function Navigation() {
   const mobileNavItems = [
     { id: 'lotteries', label: 'Lotteries', icon: <Ticket className="size-4" /> },
     { id: 'results', label: 'Results', icon: <Trophy className="size-4" />, hide: !isTabEnabled('results') },
-    { id: 'about', label: 'About', icon: <FileText className="size-4" /> },
     ...(user ? [
-      { id: 'profile', label: 'My Profile', icon: <User className="size-4" /> },
       { id: 'dashboard', label: 'Dashboard', icon: <LayoutDashboard className="size-4" /> },
       { id: 'tickets', label: 'My Tickets', icon: <Ticket className="size-4" />, hide: !isTabEnabled('purchased') },
       { id: 'winnings', label: 'My Winnings', icon: <Trophy className="size-4" />, hide: !isTabEnabled('winnings') },
+    ] : []),
+    { id: 'about', label: 'About', icon: <FileText className="size-4" /> },
+    ...(user ? [
+      { id: 'profile', label: 'My Profile', icon: <User className="size-4" /> },
       { id: 'wallet', label: 'Wallet', icon: <Wallet className="size-4" /> },
       { id: 'transactions', label: 'Transactions', icon: <FileText className="size-4" />, hide: !isTabEnabled('transaction') },
     ] : []),
@@ -141,7 +143,6 @@ export function Navigation() {
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border/50 bg-background/95 backdrop-blur-md">
-      <SeasonalLights />
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex h-16 items-center justify-between">
           {/* Left section: Back Button & Logo */}
@@ -150,11 +151,11 @@ export function Navigation() {
               <Button
                 variant="ghost"
                 onClick={() => navigateHook(-1)}
-                className="group flex items-center gap-1.5 px-2 md:px-3 -ml-2 sm:-ml-3 text-muted-foreground hover:text-primary hover:bg-white/5 transition-all"
+                className="group flex items-center gap-1.5 size-7 p-0 md:w-auto md:h-8 md:px-3 -ml-1 sm:-ml-3 mr-2 rounded-lg border border-white/20 bg-white/10 backdrop-blur-sm text-zinc-200 hover:text-primary hover:border-primary/50 hover:bg-white/15 transition-all"
                 aria-label="Go back"
                 title="Go back"
               >
-                <ArrowLeft className="size-5 sm:size-6 group-hover:-translate-x-1 transition-transform" />
+                <ArrowLeft className="size-4 group-hover:-translate-x-1 transition-transform" />
                 <span className="hidden md:inline font-bold text-sm tracking-wide">Back</span>
               </Button>
             )}
