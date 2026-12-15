@@ -174,13 +174,12 @@ export function MyWinningsPage() {
   // prefer the server's exact total so it matches the dashboard and admin; fall back to adding up the rows
   const totalWinnings = summaryTotal ?? apiData.reduce((acc, item) => acc + item.total_won, 0)
 
-  const getStatusBadge = (status: string) => {
-    const normalized = status.toLowerCase()
-    const paid = ['paid', 'complete', 'completed', 'settled', 'success'].includes(normalized)
-
+  // Customer winnings are credited to the wallet automatically when the site loads,
+  // so the customer always sees them as paid (the admin-side status is not shown here).
+  const getStatusBadge = (_status: string) => {
     return (
-      <Badge className={paid ? 'bg-green-500/10 text-green-400 hover:bg-green-500/20 border-green-500/20 uppercase text-[10px] tracking-wider font-bold' : 'bg-amber-500/10 text-amber-400 hover:bg-amber-500/20 border-amber-500/20 uppercase text-[10px] tracking-wider font-bold'}>
-        {status || 'pending'}
+      <Badge className="bg-green-500/10 text-green-400 hover:bg-green-500/20 border-green-500/20 uppercase text-[10px] tracking-wider font-bold">
+        Paid
       </Badge>
     )
   }
@@ -427,11 +426,9 @@ export function MyWinningsPage() {
                       <h2 className="font-black text-lg text-[#FFD700] flex items-center gap-1.5"><Receipt className="size-4" /> Winning Receipt</h2>
                       <p className="text-xs text-white font-bold mt-0.5">#{selectedWinning.order_no}</p>
                     </div>
-                    {selectedWinning.status.toLowerCase() === 'paid' && (
-                      <div className="bg-[#0F4C23] text-[#FFD700] text-[10px] px-2 py-1 rounded font-black uppercase tracking-widest border border-[#D4AF37]/50 shadow-inner shadow-black">
-                        Paid out
-                      </div>
-                    )}
+                    <div className="bg-[#0F4C23] text-[#FFD700] text-[10px] px-2 py-1 rounded font-black uppercase tracking-widest border border-[#D4AF37]/50 shadow-inner shadow-black">
+                      Paid out
+                    </div>
                   </div>
                   
                   <div className="grid grid-cols-2 gap-x-4 gap-y-3 text-xs">

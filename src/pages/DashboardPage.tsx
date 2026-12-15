@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button'
 import { useNavigate } from 'react-router-dom'
 import { CreditCard, Trophy, Gift, Clock, Coins, Ticket } from 'lucide-react'
 import { useAuth } from '@/context/AuthContext'
-import { fetchCustomerDashboard, fetchTickets } from '@/lib/fortuneApi'
+import { fetchCustomerWinnings, fetchTickets } from '@/lib/fortuneApi'
 import { useTabManagement } from '@/context/TabManagementContext'
 import { formatUsd } from '@/lib/currency'
 
@@ -20,11 +20,12 @@ export function DashboardPage() {
   useEffect(() => {
     if (!accessToken) return
 
-    fetchCustomerDashboard(accessToken)
-      .then((data) => {
-        setTotalWon(data.total_winnings)
+    // same source as the My Winnings page, so both totals always match
+    fetchCustomerWinnings(accessToken, 1, 500)
+      .then((result) => {
+        setTotalWon(result.summaryTotal ?? result.items.reduce((sum, w) => sum + w.total_won, 0))
       })
-      .catch((err: Error) => console.error('Error fetching customer dashboard:', err))
+      .catch((err: Error) => console.error('Error fetching winnings total:', err))
 
     // same list and same sum as the My Tickets page
     fetchTickets(accessToken, 1, 500)
