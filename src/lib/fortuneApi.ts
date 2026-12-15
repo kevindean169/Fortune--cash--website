@@ -8,6 +8,8 @@ export interface ApiListResult<T> {
   currentPage: number
   lastPage: number
   total?: number
+  /** exact total from the API summary (same figure the dashboard and admin use) */
+  summaryTotal?: number
 }
 
 export interface ApiGameBet {
@@ -804,6 +806,7 @@ export async function fetchCustomerWinnings(
   return {
     items,
     ...listMeta(body),
+    summaryTotal: pickOptionalNumber(getRecord(body, 'summary'), ['total_winnings']),
   }
 }
 

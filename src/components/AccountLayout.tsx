@@ -21,6 +21,10 @@ export function AccountLayout() {
     { path: '/profile', label: 'Personal Details', icon: UserIcon },
   ].filter(item => !item.hide)
 
+  // phones use the order above; the desktop sidebar keeps its original order
+  const desktopOrder = ['/dashboard', '/profile', '/wallet', '/transactions', '/tickets', '/winnings']
+  const desktopNavItems = [...navItems].sort((a, b) => desktopOrder.indexOf(a.path) - desktopOrder.indexOf(b.path))
+
   return (
     <div className="pt-8 pb-4 md:py-10">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -82,7 +86,7 @@ export function AccountLayout() {
             {/* Nav Menu */}
             <Card className="bg-fortune-card border border-border/60 overflow-hidden">
               <CardContent className="p-2 space-y-1">
-                {navItems.map((item) => {
+                {desktopNavItems.map((item) => {
                   const Icon = item.icon
                   return (
                     <NavLink

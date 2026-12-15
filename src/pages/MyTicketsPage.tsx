@@ -24,7 +24,7 @@ import { GameBallGraphic } from '@/components/GameLogos'
 import { formatUsd } from '@/lib/currency'
 
 export function MyTicketsPage() {
-  const { accessToken, walletBalance } = useAuth()
+  const { accessToken } = useAuth()
   const [search, setSearch] = useState('')
   const [selectedTicket, setSelectedTicket] = useState<ApiTicketOrder | null>(null)
   const [apiData, setApiData] = useState<ApiTicketOrder[]>([])
@@ -125,6 +125,8 @@ export function MyTicketsPage() {
   }
 
   const getOrderTotalBet = (ticket: ApiTicketOrder) => ticket.games.reduce((sum, game) => sum + game.bet_amount, 0)
+  // all tickets matching the current filters, not just the open page
+  const totalSales = apiData.reduce((sum, ticket) => sum + getOrderTotalBet(ticket), 0)
   return (
     <div className="space-y-5 sm:space-y-6 animate-in fade-in slide-in-from-bottom-2">
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-4 sm:mb-8">
@@ -135,9 +137,9 @@ export function MyTicketsPage() {
           <p className="text-muted-foreground text-xs sm:text-sm mt-1">View, search, and verify all your bet slip transactions</p>
         </div>
         <div className="bg-fortune-card border border-border/60 rounded-xl px-4 sm:px-5 py-2.5 flex items-center justify-between lg:justify-center gap-3 shrink-0">
-          <span className="text-muted-foreground text-xs uppercase font-medium">Betting Wallet:</span>
-          <span className="text-green-400 font-extrabold text-lg">
-            {formatUsd(walletBalance)}
+          <span className="text-muted-foreground text-xs uppercase font-medium">Total Sales:</span>
+          <span className="text-primary font-extrabold text-lg">
+            {formatUsd(totalSales)}
           </span>
         </div>
       </div>

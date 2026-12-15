@@ -99,6 +99,7 @@ export function MyWinningsPage() {
   const { accessToken } = useAuth()
   const [selectedWinning, setSelectedWinning] = useState<ApiWinningOrder | null>(null)
   const [apiData, setApiData] = useState<ApiWinningOrder[]>([])
+  const [summaryTotal, setSummaryTotal] = useState<number | undefined>(undefined)
   const [page, setPage] = useState(1)
   const [lastPage, setLastPage] = useState(1)
   const [loading, setLoading] = useState(true)
@@ -144,6 +145,7 @@ export function MyWinningsPage() {
         .then((result) => {
           if (cancelled) return
           setApiData(result.items)
+          setSummaryTotal(result.summaryTotal)
           setLastPage(Math.max(Math.ceil(result.items.length / ITEMS_PER_PAGE), 1))
         })
         .catch((err: Error) => {
@@ -169,7 +171,8 @@ export function MyWinningsPage() {
   const startIndex = (page - 1) * ITEMS_PER_PAGE;
   const winnings = apiData.slice(startIndex, startIndex + ITEMS_PER_PAGE);
 
-  const totalWinnings = winnings.reduce((acc, item) => acc + item.total_won, 0)
+  // prefer the server's exact total so it matches the dashboard and admin; fall back to adding up the rows
+  const totalWinnings = summaryTotal ?? apiData.reduce((acc, item) => acc + item.total_won, 0)
 
   const getStatusBadge = (status: string) => {
     const normalized = status.toLowerCase()
@@ -193,7 +196,7 @@ export function MyWinningsPage() {
           <p className="text-muted-foreground text-xs sm:text-sm mt-1">Review your successful bet slips and total payouts</p>
         </div>
         <div className="bg-fortune-card border border-border/60 rounded-xl px-4 sm:px-5 py-2.5 sm:py-3 flex items-center justify-between sm:justify-center gap-3 shrink-0">
-          <span className="text-muted-foreground text-xs uppercase font-medium">This Page Winnings:</span>
+          <span className="text-muted-foreground text-xs uppercase font-medium">Total Winnings:</span>
           <span className="text-primary font-extrabold text-lg">{formatUsd(totalWinnings)}</span>
         </div>
       </div>
