@@ -1,0 +1,12 @@
+<!doctype html><html><body style="margin:0;background:#888;display:flex;gap:10px;align-items:flex-start"></body>
+<script>
+for (const sel of ['footer','menu']) {
+  const f=document.createElement('iframe')
+  f.style.cssText=`width:393px;height:760px;border:0;background:#000;flex:none`; f.src='/'; document.body.append(f)
+  let done=false
+  setInterval(()=>{const d=f.contentDocument; if(!d) return
+    if(sel==='footer') d.querySelector('footer img[alt="Fortune Logo"]')?.closest('footer').querySelector('img[alt="Fortune Logo"]').scrollIntoView({block:'center',behavior:'instant'})
+    if(sel==='menu' && !done){const b=d.querySelector('[data-slot="sheet-trigger"]'); if(b){b.click(); done=true}}
+  },2000)
+}
+</script></html>

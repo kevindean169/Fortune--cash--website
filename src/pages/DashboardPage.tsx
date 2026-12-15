@@ -2,36 +2,46 @@ import { useState, useEffect } from 'react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { useNavigate } from 'react-router-dom'
-import { CreditCard, Trophy, ArrowDownLeft, Zap, Gift, Clock, Coins } from 'lucide-react'
+import { CreditCard, Trophy, Gift, Clock, Coins, Ticket } from 'lucide-react'
 import { useAuth } from '@/context/AuthContext'
-import { fetchCustomerDashboard } from '@/lib/fortuneApi'
+import { fetchCustomerWinnings, fetchTickets } from '@/lib/fortuneApi'
+import { useTabManagement } from '@/context/TabManagementContext'
 import { formatUsd } from '@/lib/currency'
 
 export function DashboardPage() {
   const navigate = useNavigate()
   const { accessToken, walletBalance, user } = useAuth()
 
+  const { isTabEnabled } = useTabManagement()
+
   const [totalWon, setTotalWon] = useState(0)
-  const [totalUnpayout, setTotalUnpayout] = useState(0)
-  const [totalPayout, setTotalPayout] = useState(0)
+  const [ticketsTotal, setTicketsTotal] = useState(0)
 
   useEffect(() => {
     if (!accessToken) return
 
-    fetchCustomerDashboard(accessToken)
-      .then((data) => {
-        setTotalWon(data.total_winnings)
-        setTotalPayout(data.total_payout)
-        setTotalUnpayout(data.total_unpayout)
+    // same source as the My Winnings page, so both totals always match
+    fetchCustomerWinnings(accessToken, 1, 500)
+      .then((result) => {
+        setTotalWon(result.summaryTotal ?? result.items.reduce((sum, w) => sum + w.total_won, 0))
       })
-      .catch((err: Error) => console.error('Error fetching customer dashboard:', err))
+      .catch((err: Error) => console.error('Error fetching winnings total:', err))
+
+    // same list and same sum as the My Tickets page
+    fetchTickets(accessToken, 1, 500)
+      .then((result) => {
+        setTicketsTotal(result.items.reduce((sum, t) => sum + t.games.reduce((s, g) => s + g.bet_amount, 0), 0))
+      })
+      .catch((err: Error) => console.error('Error fetching tickets total:', err))
   }, [accessToken])
 
-  const stats = [
-    { label: 'Wallet Balance', value: formatUsd(walletBalance), color: 'text-foreground', icon: <CreditCard className="size-8 text-primary" /> },
-    { label: 'Total Won', value: formatUsd(totalWon), color: 'text-foreground', icon: <Trophy className="size-8 text-primary" /> },
-    { label: 'Total Payout', value: formatUsd(totalPayout), color: 'text-primary', icon: <Zap className="size-8 text-primary animate-pulse" /> },
-    { label: 'Total Unpayout', value: formatUsd(totalUnpayout), color: 'text-primary', icon: <ArrowDownLeft className="size-8 text-primary" /> },
+  const showTickets = isTabEnabled('purchased')
+  const showWinnings = isTabEnabled('winnings')
+
+  const stats: { label: string; value: string; icon: React.ReactNode; to?: string }[] = [
+    { label: 'Wallet Balance', value: formatUsd(walletBalance), icon: <CreditCard className="size-8 text-primary" /> },
+    ...(showTickets ? [{ label: 'Total Tickets Sold', value: formatUsd(ticketsTotal), icon: <Ticket className="size-8 text-primary" />, to: '/tickets' }] : []),
+    { label: 'Total Won', value: formatUsd(totalWon), icon: <Trophy className="size-8 text-primary" />, to: showWinnings ? '/winnings' : undefined },
   ]
 
   const quickLinks = [
@@ -57,22 +67,29 @@ export function DashboardPage() {
           onClick={() => navigate('/lotteries')}
           className="gold-gradient text-fortune-navy font-bold hover:opacity-90 gold-glow shrink-0"
         >
-          Create New Bet Slip →
+          <Ticket className="size-4 mr-1" /> Create New Bet Slip
         </Button>
       </div>
 
       {/* Stats Grid */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-6">
-        {stats.map((stat) => (
-          <Card key={stat.label} className="bg-fortune-card border border-border/60 hover:-translate-y-1 transition-all">
-            <CardContent className="p-3.5 sm:p-5 flex flex-col justify-between">
-              <div className="flex justify-between items-start mb-1.5 sm:mb-2 gap-1">
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4 lg:gap-6">
+        {stats.map((stat, i) => (
+          <Card
+            key={stat.label}
+            onClick={stat.to ? () => navigate(stat.to!) : undefined}
+            onKeyDown={stat.to ? (e) => { if (e.key === 'Enter' || e.key === ' ') navigate(stat.to!) } : undefined}
+            role={stat.to ? 'link' : undefined}
+            tabIndex={stat.to ? 0 : undefined}
+            className={`bg-fortune-card border border-border/60 py-0 gap-0 hover:-translate-y-1 transition-all ${i === 0 ? 'col-span-2 sm:col-span-1' : ''} ${stat.to ? 'cursor-pointer hover:border-primary/50' : ''}`}
+          >
+            <CardContent className="p-3 sm:p-4 flex flex-col justify-between">
+              <div className="flex justify-between items-center gap-1">
                 <span className="text-muted-foreground text-[11px] sm:text-xs font-semibold leading-tight flex items-center gap-1">
                   {stat.label}
                 </span>
-                <span className="shrink-0">{stat.icon}</span>
+                <span className="shrink-0 [&>svg]:size-6">{stat.icon}</span>
               </div>
-              <p className={`text-xl sm:text-2xl lg:text-3xl font-extrabold mt-1 sm:mt-2 tabular-nums truncate ${stat.color}`}>{stat.value}</p>
+              <p className="text-xl sm:text-2xl lg:text-3xl font-extrabold mt-1 tabular-nums truncate text-foreground">{stat.value}</p>
             </CardContent>
           </Card>
         ))}

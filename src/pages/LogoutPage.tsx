@@ -1,3 +1,4 @@
+import { SeasonalLogoAccent } from '@/components/SeasonalDecor'
 import { useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '@/context/AuthContext'
@@ -26,11 +27,14 @@ export function LogoutPage() {
         {/* Header Logo */}
         <div className="text-center mb-2">
           <button onClick={() => navigate('/')} className="inline-flex items-center justify-center mb-1">
-            <img 
+            <span className="relative inline-flex">
+              <SeasonalLogoAccent fit />
+              <img 
               src="/favicon.png" 
               alt="Fortune Logo" 
               className="w-16 h-16 object-contain rounded-xl shadow-[0_0_15px_rgba(224,172,44,0.25)]" 
             />
+            </span>
           </button>
         </div>
 

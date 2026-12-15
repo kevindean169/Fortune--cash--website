@@ -99,6 +99,7 @@ export function MyWinningsPage() {
   const { accessToken } = useAuth()
   const [selectedWinning, setSelectedWinning] = useState<ApiWinningOrder | null>(null)
   const [apiData, setApiData] = useState<ApiWinningOrder[]>([])
+  const [summaryTotal, setSummaryTotal] = useState<number | undefined>(undefined)
   const [page, setPage] = useState(1)
   const [lastPage, setLastPage] = useState(1)
   const [loading, setLoading] = useState(true)
@@ -144,6 +145,7 @@ export function MyWinningsPage() {
         .then((result) => {
           if (cancelled) return
           setApiData(result.items)
+          setSummaryTotal(result.summaryTotal)
           setLastPage(Math.max(Math.ceil(result.items.length / ITEMS_PER_PAGE), 1))
         })
         .catch((err: Error) => {
@@ -169,15 +171,15 @@ export function MyWinningsPage() {
   const startIndex = (page - 1) * ITEMS_PER_PAGE;
   const winnings = apiData.slice(startIndex, startIndex + ITEMS_PER_PAGE);
 
-  const totalWinnings = winnings.reduce((acc, item) => acc + item.total_won, 0)
+  // prefer the server's exact total so it matches the dashboard and admin; fall back to adding up the rows
+  const totalWinnings = summaryTotal ?? apiData.reduce((acc, item) => acc + item.total_won, 0)
 
-  const getStatusBadge = (status: string) => {
-    const normalized = status.toLowerCase()
-    const paid = ['paid', 'complete', 'completed', 'settled', 'success'].includes(normalized)
-
+  // Customer winnings are credited to the wallet automatically when the site loads,
+  // so the customer always sees them as paid (the admin-side status is not shown here).
+  const getStatusBadge = (_status: string) => {
     return (
-      <Badge className={paid ? 'bg-green-500/10 text-green-400 hover:bg-green-500/20 border-green-500/20 uppercase text-[10px] tracking-wider font-bold' : 'bg-amber-500/10 text-amber-400 hover:bg-amber-500/20 border-amber-500/20 uppercase text-[10px] tracking-wider font-bold'}>
-        {status || 'pending'}
+      <Badge className="bg-green-500/10 text-green-400 hover:bg-green-500/20 border-green-500/20 uppercase text-[10px] tracking-wider font-bold">
+        Paid
       </Badge>
     )
   }
@@ -193,13 +195,13 @@ export function MyWinningsPage() {
           <p className="text-muted-foreground text-xs sm:text-sm mt-1">Review your successful bet slips and total payouts</p>
         </div>
         <div className="bg-fortune-card border border-border/60 rounded-xl px-4 sm:px-5 py-2.5 sm:py-3 flex items-center justify-between sm:justify-center gap-3 shrink-0">
-          <span className="text-muted-foreground text-xs uppercase font-medium">This Page Winnings:</span>
+          <span className="text-muted-foreground text-xs uppercase font-medium">Total Winnings:</span>
           <span className="text-primary font-extrabold text-lg">{formatUsd(totalWinnings)}</span>
         </div>
       </div>
 
       {/* Filter Bar */}
-      <div className="flex flex-col lg:flex-row gap-3 sm:gap-4 items-stretch lg:items-center justify-between mb-6 bg-fortune-card border border-border/60 p-3.5 sm:p-4 rounded-xl">
+      <div className="flex flex-col lg:flex-row gap-2 sm:gap-4 items-stretch lg:items-center justify-between mb-4 sm:mb-6 bg-fortune-card border border-border/60 p-2 sm:p-4 rounded-xl">
         <div className="relative flex-1 lg:max-w-md">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground size-4" />
           <input
@@ -207,31 +209,31 @@ export function MyWinningsPage() {
             placeholder="Search by Order ID or Name..."
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            className="w-full bg-background border border-border rounded-xl pl-9 pr-4 py-2.5 text-xs text-foreground focus:outline-none focus:border-primary"
+            className="w-full bg-background border border-border rounded-xl pl-9 pr-4 py-2 sm:py-2.5 text-xs text-foreground focus:outline-none focus:border-primary"
           />
         </div>
 
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3">
+        <div className="flex items-stretch sm:items-center gap-2 sm:gap-3">
           {/* Quick Filters */}
-          <div className="flex bg-background border border-border rounded-xl p-1">
+          <div className="flex shrink-0 bg-background border border-border rounded-xl p-1">
             <button
               onClick={() => {
                 setTimeFilter('all')
                 setSelectedDate('')
               }}
-              className={`flex-1 sm:flex-initial px-3 sm:px-4 py-2 text-xs font-bold rounded-lg uppercase tracking-wider whitespace-nowrap transition-all cursor-pointer ${timeFilter === 'all'
+              className={`px-3 sm:px-4 py-1.5 sm:py-2 text-xs font-bold rounded-lg uppercase tracking-wider whitespace-nowrap transition-all cursor-pointer ${timeFilter === 'all'
                 ? 'bg-primary text-primary-foreground shadow-md'
                 : 'text-muted-foreground hover:text-foreground'
                 }`}
             >
-              All Records
+              All<span className="hidden sm:inline">&nbsp;Records</span>
             </button>
             <button
               onClick={() => {
                 setTimeFilter('today')
                 setSelectedDate('')
               }}
-              className={`flex-1 sm:flex-initial px-3 sm:px-4 py-2 text-xs font-bold rounded-lg uppercase tracking-wider whitespace-nowrap transition-all cursor-pointer ${timeFilter === 'today'
+              className={`px-3 sm:px-4 py-1.5 sm:py-2 text-xs font-bold rounded-lg uppercase tracking-wider whitespace-nowrap transition-all cursor-pointer ${timeFilter === 'today'
                 ? 'bg-primary text-primary-foreground shadow-md'
                 : 'text-muted-foreground hover:text-foreground'
                 }`}
@@ -241,7 +243,7 @@ export function MyWinningsPage() {
           </div>
 
           {/* Specific Date Picker */}
-          <div className="relative flex items-center bg-background border border-border rounded-xl px-3 py-2 sm:py-1">
+          <div className="relative flex flex-1 sm:flex-initial min-w-0 items-center bg-background border border-border rounded-xl px-2.5 sm:px-3 py-1">
             <Calendar className="text-muted-foreground size-4 mr-2 shrink-0" />
             <input
               type="date"
@@ -254,7 +256,7 @@ export function MyWinningsPage() {
                   setTimeFilter('all')
                 }
               }}
-              className="w-full sm:w-auto bg-transparent border-0 text-xs text-foreground focus:outline-none cursor-pointer [color-scheme:dark]"
+              className="w-full min-w-0 sm:w-auto bg-transparent border-0 text-xs text-foreground focus:outline-none cursor-pointer [color-scheme:dark]"
             />
           </div>
         </div>
@@ -339,12 +341,15 @@ export function MyWinningsPage() {
               </Table>
             </div>
 
-            <div className="md:hidden flex flex-col divide-y divide-border/20">
+            <div className="md:hidden flex flex-col gap-4 px-3">
               {winnings.map((winning, index) => (
-                <div key={`${winning.order_no}-${winning.card_id || index}-${winning.draw_date || ''}-${winning.draw_time || ''}`} className="p-4 space-y-3 hover:bg-muted/5 active:bg-muted/10 transition-colors cursor-pointer" onClick={() => setSelectedWinning(winning)}>
+                <div key={`${winning.order_no}-${winning.card_id || index}-${winning.draw_date || ''}-${winning.draw_time || ''}`} className="p-4 space-y-3 rounded-xl border border-primary/30 border-l-[3px] border-l-green-500 bg-white/[0.03] hover:bg-muted/5 active:bg-muted/10 transition-colors cursor-pointer" onClick={() => setSelectedWinning(winning)}>
                   <div className="flex justify-between items-start gap-2">
                     <div>
-                      <span className="font-bold text-sm text-primary">#{winning.order_no}</span>
+                      <span className="mr-2 inline-flex min-w-6 items-center justify-center rounded-md bg-white/10 px-1.5 py-0.5 align-middle text-[11px] font-bold text-zinc-200">{(page - 1) * ITEMS_PER_PAGE + index + 1}</span>
+                      <span className="inline-flex items-center gap-1.5 align-middle font-bold text-sm text-primary">
+                        <Trophy className="size-3.5" />#{winning.order_no}
+                      </span>
                       <div className="font-bold text-zinc-100 mt-1">{winning.lottery_name}</div>
                       <div className="text-[10px] text-zinc-400">Lucky Pick: #{winning.bet_no}</div>
                     </div>
@@ -364,9 +369,14 @@ export function MyWinningsPage() {
                       <Clock className="size-3 text-zinc-500" /> {winning.draw_time}
                     </div>
                   </div>
-                  <div className="flex justify-between items-center text-xs text-zinc-500 pt-1">
-                    <span>Bet: {formatUsd(winning.total_bet)}</span>
-                    <span>Win Date: {winning.created_at}</span>
+                  <div className="flex justify-between items-center gap-2 text-xs text-zinc-500">
+                    <div>
+                      <div>Bet: {formatUsd(winning.total_bet)}</div>
+                      <div>Win Date: {winning.created_at}</div>
+                    </div>
+                    <button type="button" aria-label="View details" className="size-8 shrink-0 flex items-center justify-center rounded-full border border-primary/40 bg-primary/10 text-primary cursor-pointer">
+                      <Eye className="size-4" />
+                    </button>
                   </div>
                 </div>
               ))}
@@ -416,11 +426,9 @@ export function MyWinningsPage() {
                       <h2 className="font-black text-lg text-[#FFD700] flex items-center gap-1.5"><Receipt className="size-4" /> Winning Receipt</h2>
                       <p className="text-xs text-white font-bold mt-0.5">#{selectedWinning.order_no}</p>
                     </div>
-                    {selectedWinning.status.toLowerCase() === 'paid' && (
-                      <div className="bg-[#0F4C23] text-[#FFD700] text-[10px] px-2 py-1 rounded font-black uppercase tracking-widest border border-[#D4AF37]/50 shadow-inner shadow-black">
-                        Paid out
-                      </div>
-                    )}
+                    <div className="bg-[#0F4C23] text-[#FFD700] text-[10px] px-2 py-1 rounded font-black uppercase tracking-widest border border-[#D4AF37]/50 shadow-inner shadow-black">
+                      Paid out
+                    </div>
                   </div>
                   
                   <div className="grid grid-cols-2 gap-x-4 gap-y-3 text-xs">

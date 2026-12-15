@@ -78,6 +78,8 @@ export function TransactionHistoryPage() {
 
   const typeBadge = (type: string) => {
     const normalized = type.toLowerCase()
+    if (/\bbet/.test(normalized)) return 'bg-primary/15 text-primary border-primary/40'
+    if (/\bwin/.test(normalized)) return 'bg-green-500/15 text-green-400 border-green-500/40'
     if (normalized.includes('deposit')) return 'bg-green-500/10 text-green-400 border-green-500/20'
     if (normalized.includes('withdrawal')) return 'bg-red-500/10 text-red-400 border-red-500/20'
     if (normalized.includes('payout') || normalized.includes('winning')) return 'bg-primary/10 text-primary border-primary/20'
@@ -96,7 +98,7 @@ export function TransactionHistoryPage() {
       </div>
 
       {/* Filter Bar */}
-      <div className="flex flex-col lg:flex-row gap-3 sm:gap-4 items-stretch lg:items-center justify-between mb-6 bg-fortune-card border border-border/60 p-3.5 sm:p-4 rounded-xl">
+      <div className="flex flex-col lg:flex-row gap-2 sm:gap-4 items-stretch lg:items-center justify-between mb-4 sm:mb-6 bg-fortune-card border border-border/60 p-2 sm:p-4 rounded-xl">
         <div className="relative flex-1 lg:max-w-md">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground size-4" />
           <input
@@ -104,31 +106,31 @@ export function TransactionHistoryPage() {
             placeholder="Search by Transaction ID or Order ID..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full bg-background border border-border rounded-xl pl-9 pr-4 py-2.5 text-xs text-foreground focus:outline-none focus:border-primary"
+            className="w-full bg-background border border-border rounded-xl pl-9 pr-4 py-2 sm:py-2.5 text-xs text-foreground focus:outline-none focus:border-primary"
           />
         </div>
 
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3">
+        <div className="flex items-stretch sm:items-center gap-2 sm:gap-3">
           {/* Quick Filters */}
-          <div className="flex bg-background border border-border rounded-xl p-1">
+          <div className="flex shrink-0 bg-background border border-border rounded-xl p-1">
             <button
               onClick={() => {
                 setTimeFilter('all')
                 setSelectedDate('')
               }}
-              className={`flex-1 sm:flex-initial px-3 sm:px-4 py-2 text-xs font-bold rounded-lg uppercase tracking-wider whitespace-nowrap transition-all cursor-pointer ${timeFilter === 'all'
+              className={`px-3 sm:px-4 py-1.5 sm:py-2 text-xs font-bold rounded-lg uppercase tracking-wider whitespace-nowrap transition-all cursor-pointer ${timeFilter === 'all'
                   ? 'bg-primary text-primary-foreground shadow-md'
                   : 'text-muted-foreground hover:text-foreground'
                 }`}
             >
-              All Records
+              All<span className="hidden sm:inline">&nbsp;Records</span>
             </button>
             <button
               onClick={() => {
                 setTimeFilter('today')
                 setSelectedDate('')
               }}
-              className={`flex-1 sm:flex-initial px-3 sm:px-4 py-2 text-xs font-bold rounded-lg uppercase tracking-wider whitespace-nowrap transition-all cursor-pointer ${timeFilter === 'today'
+              className={`px-3 sm:px-4 py-1.5 sm:py-2 text-xs font-bold rounded-lg uppercase tracking-wider whitespace-nowrap transition-all cursor-pointer ${timeFilter === 'today'
                   ? 'bg-primary text-primary-foreground shadow-md'
                   : 'text-muted-foreground hover:text-foreground'
                 }`}
@@ -138,7 +140,7 @@ export function TransactionHistoryPage() {
           </div>
 
           {/* Specific Date Picker */}
-          <div className="relative flex items-center bg-background border border-border rounded-xl px-3 py-2 sm:py-1">
+          <div className="relative flex flex-1 sm:flex-initial min-w-0 items-center bg-background border border-border rounded-xl px-2.5 sm:px-3 py-1">
             <Calendar className="text-muted-foreground size-4 mr-2 shrink-0" />
             <input
               type="date"
@@ -151,7 +153,7 @@ export function TransactionHistoryPage() {
                   setTimeFilter('all')
                 }
               }}
-              className="w-full sm:w-auto bg-transparent border-0 text-xs text-foreground focus:outline-none cursor-pointer [color-scheme:dark]"
+              className="w-full min-w-0 sm:w-auto bg-transparent border-0 text-xs text-foreground focus:outline-none cursor-pointer [color-scheme:dark]"
             />
           </div>
         </div>

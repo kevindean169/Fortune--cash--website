@@ -1,7 +1,7 @@
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { ArrowRight, Gift, Zap, Clock, Star } from 'lucide-react'
+import { Gift, Zap, Clock, Star } from 'lucide-react'
 import { PROMOTIONS } from '@/lib/fortune-data'
 import type { PageId } from '@/lib/fortune-data'
 
@@ -50,7 +50,7 @@ export function PromotionsPage({ navigate }: PromotionsPageProps) {
                 className="mt-4 gold-gradient text-fortune-navy font-bold gold-glow px-6"
                 onClick={() => navigate('wallet')}
               >
-                Claim Now <ArrowRight className="size-4 ml-1" />
+                <Gift className="size-4 mr-1" /> Claim Now
               </Button>
             </div>
           </div>
@@ -87,7 +87,7 @@ export function PromotionsPage({ navigate }: PromotionsPageProps) {
                     className="gold-gradient text-fortune-navy font-semibold text-xs"
                     onClick={() => navigate('lotteries')}
                   >
-                    Claim <ArrowRight className="size-3 ml-0.5" />
+                    <Gift className="size-3 mr-0.5" /> Claim
                   </Button>
                 </div>
               </CardContent>

@@ -63,11 +63,11 @@ export function SeasonalSnowfall() {
   )
 }
 
-export function SeasonalLogoAccent() {
+export function SeasonalLogoAccent({ fit = false }: { fit?: boolean }) {
   if (!isChristmasActive()) return null
 
   return (
-    <SantaHat className="pointer-events-none absolute -left-2 -top-3 sm:-left-2.5 sm:-top-4 w-9 sm:w-11 object-contain -scale-x-100 -rotate-[8deg] drop-shadow-[0_3px_5px_rgba(0,0,0,0.8)] z-10 select-none" />
+    <SantaHat className={`pointer-events-none absolute ${fit ? '-left-[21%] -top-[30%] w-[92%]' : '-left-2 -top-3 sm:-left-2.5 sm:-top-4 w-9 sm:w-11'} object-contain -scale-x-100 -rotate-[8deg] drop-shadow-[0_3px_5px_rgba(0,0,0,0.8)] z-10 select-none`} />
   )
 }
 
@@ -197,13 +197,13 @@ export function SeasonalSnowCap() {
 }
 
 /** Snow settled along the bottom of the screen: three layered drifts (distant, middle, near) with soft shading, speckled glints and gold ornaments half-buried in it. */
-export function SeasonalGroundSnow() {
+export function SeasonalGroundSnow({ noBottomNav = false }: { noBottomNav?: boolean }) {
   if (!isChristmasActive()) return null
 
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed inset-x-0 bottom-[62px] md:bottom-0 z-[41] block h-[34px] md:h-[32px] lg:h-[38px] overflow-hidden select-none"
+      className={`pointer-events-none fixed inset-x-0 ${noBottomNav ? 'bottom-0' : 'bottom-[71px]'} md:bottom-[-10px] lg:bottom-[-13px] z-[41] block h-[34px] md:h-[32px] lg:h-[38px] overflow-hidden select-none`}
     >
       <svg viewBox="0 0 1920 160" preserveAspectRatio="xMidYMax slice" className="block w-full h-full">
         <defs>
@@ -384,7 +384,7 @@ const SCENE_FLAKES = [
 ]
 
 /** Santa and his reindeer cart (cut out of the supplied picture) half sunk in the snow drift: the bottom half hides behind the snow pile, the reindeer's breath steams and snow keeps falling. */
-export function SeasonalSantaBuried() {
+export function SeasonalSantaBuried({ noBottomNav = false }: { noBottomNav?: boolean }) {
   const uid = useId().replace(/:/g, '')
   if (!isChristmasActive()) return null
 
@@ -396,7 +396,7 @@ export function SeasonalSantaBuried() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed bottom-[45px] md:bottom-[-33px] lg:bottom-[-26px] right-[3%] md:right-[6%] z-[40] block origin-bottom-right scale-[0.53] md:scale-[0.88] h-[250px] w-[259px] select-none"
+      className={`pointer-events-none fixed ${noBottomNav ? 'bottom-[-17px] max-md:[@media(max-height:700px)]:hidden' : 'bottom-[54px]'} md:bottom-[-43px] lg:bottom-[-39px] right-[3%] md:right-[6%] z-[40] block origin-bottom-right scale-[0.4] md:scale-[0.88] h-[250px] w-[259px] select-none`}
     >
       {SCENE_FLAKES.map((fl, i) => (
         <span

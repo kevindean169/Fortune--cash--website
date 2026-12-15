@@ -3,6 +3,9 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { useNavigate } from 'react-router-dom'
 import { fetchResults, type ApiDrawResult } from '@/lib/fortuneApi'
+import { Trophy } from 'lucide-react'
+import { useAuth } from '@/context/AuthContext'
+import { useTabManagement } from '@/context/TabManagementContext'
 
 const tabs = [
   { id: 'cashpot', name: 'Cashpot', apiType: 'cashpot' },
@@ -35,6 +38,9 @@ const getTabIcon = (id: string) => {
 export function ResultsPage() {
   const routerNavigate = useNavigate()
   const navigate = (path: string) => routerNavigate(path === 'home' ? '/' : `/${path}`)
+  const { user, accessToken } = useAuth()
+  const { isTabEnabled } = useTabManagement()
+  const canSeeWinnings = Boolean(user && accessToken) && isTabEnabled('winnings')
   const [activeTab, setActiveTab] = useState('cashpot')
   const [results, setResults] = useState<ApiDrawResult[]>([])
   const [page, setPage] = useState(1)
@@ -81,22 +87,31 @@ export function ResultsPage() {
   return (
     <div className="py-12">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="mb-8">
+        <div className="relative mb-6 sm:mb-8">
           <button onClick={() => navigate('home')} className="text-primary hover:underline text-sm font-bold mb-4 inline-block">
             Back to Home
           </button>
-          <h1 className="text-3xl sm:text-4xl font-extrabold text-foreground">
-            Official Draw <span className="gold-text">Results</span>
-          </h1>
+          <div className="sm:flex sm:items-center sm:gap-6">
+            <h1 className="text-3xl sm:text-4xl font-extrabold text-foreground">
+              Official Draw <span className="gold-text">Results</span>
+            </h1>
+            {canSeeWinnings && (
+              // phones: top right, beside "Back to Home"; wider screens: beside the title
+              <Button size="sm" onClick={() => navigate('winnings')} className="absolute -top-1 right-0 sm:static gap-2 font-bold gold-gradient text-fortune-navy">
+                <Trophy className="size-4" />
+                My Winnings
+              </Button>
+            )}
+          </div>
           <p className="text-muted-foreground mt-2">Comprehensive history of all past winning numbers.</p>
         </div>
 
-        <div className="flex flex-wrap gap-2 mb-8 pb-1">
+        <div className="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap mb-6 sm:mb-8 pb-1">
           {tabs.map((tab) => (
             <button
               key={tab.id}
               onClick={() => handleTabChange(tab.id)}
-              className={`px-4 py-2 rounded-lg font-bold text-sm transition-all border flex items-center gap-2.5 ${activeTab === tab.id
+              className={`px-1 sm:px-4 py-2 rounded-lg font-bold text-[11px] sm:text-sm text-center leading-tight transition-all border flex flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-2.5 ${activeTab === tab.id
                 ? 'gold-gradient shadow-md'
                 : 'bg-fortune-card border-border text-muted-foreground hover:border-primary/40 hover:text-foreground'
                 }`}
